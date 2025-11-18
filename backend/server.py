@@ -568,15 +568,66 @@ async def get_social_accounts(user_id: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+@api_router.get("/social/oauth-url/{platform}")
+async def get_oauth_url(platform: str, user_id: str):
+    """
+    Returns OAuth URL for platform connection
+    In production, this would return actual OAuth URLs with client IDs
+    """
+    oauth_urls = {
+        "instagram": "https://api.instagram.com/oauth/authorize",
+        "facebook": "https://www.facebook.com/v18.0/dialog/oauth",
+        "x": "https://twitter.com/i/oauth2/authorize",
+        "linkedin": "https://www.linkedin.com/oauth/v2/authorization",
+        "youtube": "https://accounts.google.com/o/oauth2/v2/auth",
+        "tiktok": "https://www.tiktok.com/auth/authorize",
+        "whatsapp": "https://www.whatsapp.com/oauth/authorize"
+    }
+    
+    # For MVP, return a mock URL with instructions
+    return {
+        "platform": platform,
+        "oauth_url": oauth_urls.get(platform, "#"),
+        "instructions": f"Connect your {platform.title()} account. In production, this will redirect to {platform} OAuth.",
+        "mock_mode": True
+    }
+
 @api_router.post("/social/connect")
 async def connect_platform(user_id: str = Body(...), platform: str = Body(...)):
-    # In production, return OAuth URL for the platform
-    # For MVP, simulate connection
+    """
+    Simulate OAuth callback - stores connected account
+    In production, this receives OAuth code and exchanges for tokens
+    """
     try:
+        # Check if already connected
+        existing = await db.social_accounts.find_one({
+            "user_id": user_id,
+            "platform": platform
+        }, {"_id": 0})
+        
+        if existing:
+            return {
+                "message": f"{platform} already connected",
+                "account": existing
+            }
+        
+        # Mock account data (in production, fetch from platform API)
+        mock_handles = {
+            "instagram": "@yourhandle",
+            "facebook": "Your Name",
+            "x": "@yourhandle",
+            "linkedin": "Your Name",
+            "youtube": "Your Channel",
+            "tiktok": "@yourhandle",
+            "whatsapp": "+1234567890"
+        }
+        
         account = SocialAccount(
             user_id=user_id,
             platform=platform,
-            account_name=f"{platform}_account",
+            account_name=mock_handles.get(platform, f"{platform}_account"),
+            account_handle=mock_handles.get(platform),
+            profile_pic_url=f"https://ui-avatars.com/api/?name={platform}&background=6365F1&color=fff",
             is_connected=True
         )
         
@@ -591,6 +642,17 @@ async def connect_platform(user_id: str = Body(...), platform: str = Body(...)):
             "message": f"{platform} connected successfully",
             "account": account.model_dump()
         }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.delete("/social/disconnect/{account_id}")
+async def disconnect_platform(account_id: str):
+    """Disconnect a social account"""
+    try:
+        result = await db.social_accounts.delete_one({"id": account_id})
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Account not found")
+        return {"message": "Account disconnected successfully"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
