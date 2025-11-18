@@ -143,7 +143,8 @@ const AuthPage = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-blue-50 to-purple-50 flex items-center justify-center p-6">
       <Card className="w-full max-w-md p-8 glass border-white/40 shadow-2xl">
-        <div className="flex items-center justify-center space-x-2 mb-8">
+        {/* Logo and Title */}
+        <div className="flex items-center justify-center space-x-2 mb-6">
           <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#6365F1] to-[#8B5CF6] flex items-center justify-center">
             <Sparkles className="w-7 h-7 text-white" />
           </div>
@@ -152,13 +153,66 @@ const AuthPage = () => {
           </span>
         </div>
 
-        <div className="text-center mb-8">
+        <div className="text-center mb-6">
           <h2 className="text-2xl font-heading font-bold mb-2">
-            {isLogin ? 'Welcome Back' : 'Create Account'}
+            {isLogin ? 'Welcome Back' : 'Get Started'}
           </h2>
           <p className="text-gray-600 text-sm">
-            {isLogin ? 'Sign in to continue creating' : 'Start your creative journey today'}
+            {isLogin ? 'Sign in to continue creating' : 'Create your account and start posting'}
           </p>
+        </div>
+
+        {/* Social Media Login Section */}
+        <div className="mb-6">
+          <div className="relative mb-4">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-gray-300"></div>
+            </div>
+            <div className="relative flex justify-center text-sm">
+              <span className="px-4 bg-white text-gray-500 font-medium">Sign In & Connect via Social Media</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            {socialPlatforms.map((platform) => (
+              <button
+                key={platform.id}
+                onClick={() => handleSocialLogin(platform.id)}
+                disabled={socialLoading === platform.id}
+                className={`relative group p-4 rounded-xl border-2 border-gray-200 bg-gradient-to-br ${platform.bgGradient} hover:scale-105 transition-all duration-200 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed`}
+              >
+                <div className="flex flex-col items-center space-y-2">
+                  {socialLoading === platform.id ? (
+                    <Loader2 className="w-8 h-8 text-white animate-spin" />
+                  ) : (
+                    <img 
+                      src={platform.logo} 
+                      alt={platform.name}
+                      className="w-8 h-8 object-contain"
+                      style={{ filter: platform.id === 'x' || platform.id === 'tiktok' ? 'brightness(0) invert(1)' : 'none' }}
+                    />
+                  )}
+                  <span className="text-xs font-semibold text-white text-center">
+                    {socialLoading === platform.id ? 'Connecting...' : platform.name}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+
+          <p className="text-xs text-center text-gray-500 mt-3">
+            Logging in automatically connects your account for posting
+          </p>
+        </div>
+
+        {/* Divider */}
+        <div className="relative my-6">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-gray-300"></div>
+          </div>
+          <div className="relative flex justify-center text-sm">
+            <span className="px-4 bg-white text-gray-500">Or continue with email</span>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4" data-testid="auth-form">
