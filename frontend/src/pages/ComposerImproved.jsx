@@ -54,7 +54,7 @@ const ComposerImproved = () => {
     { 
       id: 'x', 
       label: 'X (Twitter)', 
-      logo: 'https://about.x.com/content/dam/about-twitter/x/brand-toolkit/logo-black.png.twimg.1920.png',
+      logo: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTE4LjI0NCAyLjI1SDIxLjU1MkwxNC4zMjUgMTAuNTFMMjIuODI3IDIxLjc1SDE2LjE3TDEwLjk1NiAxNC45MzNMNC45OSAyMS43NUgxLjY4TDkuNDEgMTIuOTE1TDEuMjU0IDIuMjVINy45OEwxMi43NTMgOC40ODE1TDE4LjI0NCAyLjI1Wk0xNy4wODMgMTkuNzdIMTkuMDE2TDcuMDg0IDQuMTI2SDUuMDUzTDE3LjA4MyAxOS43N1oiIGZpbGw9ImJsYWNrIi8+Cjwvc3ZnPg==',
       color: '#000000'
     },
     { 
