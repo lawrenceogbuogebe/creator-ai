@@ -45,6 +45,16 @@ const PopupPermissionDialog = ({ platform, onProceed, onCancel, show }) => {
         'Select your YouTube channel',
         'Grant video upload permissions',
       ]
+    },
+    tiktok: {
+      title: 'Connect TikTok',
+      message: 'Connect your TikTok account to upload videos.',
+      steps: [
+        'Allow popups when prompted',
+        'Sign in to your TikTok account',
+        'Authorize CreatorzAi',
+        'Grant video upload permissions',
+      ]
     }
   };
 
