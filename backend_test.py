@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Backend API Testing for CreatorzAi YouTube OAuth Integration
+Backend API Testing for CreatorzAi TikTok OAuth Integration
 """
 
 import requests
