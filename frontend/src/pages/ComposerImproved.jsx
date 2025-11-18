@@ -369,19 +369,36 @@ const ComposerImproved = () => {
               <h2 className="text-xl font-heading font-semibold mb-4">1. Upload Media</h2>
               
               {!mediaPreview ? (
-                <div
-                  {...getRootProps()}
-                  data-testid="media-dropzone"
-                  className={`border-2 border-dashed rounded-xl p-12 text-center cursor-pointer transition-colors ${
-                    isDragActive ? 'border-[#6365F1] bg-[#6365F1]/5' : 'border-gray-300 hover:border-[#6365F1]'
-                  }`}
-                >
-                  <input {...getInputProps()} />
-                  <Upload className="w-12 h-12 mx-auto mb-4 text-gray-400" />
-                  <p className="text-gray-600 mb-2">
-                    {isDragActive ? 'Drop your file here' : 'Drag & drop your media here'}
-                  </p>
-                  <p className="text-sm text-gray-500">or click to browse (Images & Videos)</p>
+                <div>
+                  <div
+                    {...getRootProps()}
+                    data-testid="media-dropzone"
+                    className={`border-2 border-dashed rounded-xl p-12 text-center cursor-pointer transition-colors ${
+                      isDragActive ? 'border-[#6365F1] bg-[#6365F1]/5' : 'border-gray-300 hover:border-[#6365F1]'
+                    }`}
+                  >
+                    <input {...getInputProps()} />
+                    <Upload className="w-12 h-12 mx-auto mb-4 text-gray-400" />
+                    <p className="text-gray-600 mb-2">
+                      {isDragActive ? 'Drop your file here' : 'Drag & drop your media here'}
+                    </p>
+                    <p className="text-sm text-gray-500">or click to browse (Images & Videos)</p>
+                  </div>
+                  
+                  {isUploading && (
+                    <div className="mt-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm text-gray-600">Uploading...</span>
+                        <span className="text-sm font-medium text-[#6365F1]">{uploadProgress}%</span>
+                      </div>
+                      <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+                        <div 
+                          className="h-full bg-gradient-to-r from-[#6365F1] to-[#8B5CF6] transition-all duration-300"
+                          style={{ width: `${uploadProgress}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="relative">
