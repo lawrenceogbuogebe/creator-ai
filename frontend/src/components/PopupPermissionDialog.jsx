@@ -35,6 +35,16 @@ const PopupPermissionDialog = ({ platform, onProceed, onCancel, show }) => {
         'Authorize CreatorzAi',
         'Grant posting permissions',
       ]
+    },
+    youtube: {
+      title: 'Connect YouTube',
+      message: 'Connect your YouTube channel to upload videos.',
+      steps: [
+        'Allow popups when prompted',
+        'Sign in with your Google account',
+        'Select your YouTube channel',
+        'Grant video upload permissions',
+      ]
     }
   };
 
