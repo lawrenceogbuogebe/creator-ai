@@ -642,6 +642,7 @@ async def get_oauth_url(platform: str, user_id: str):
     Returns OAuth URL for platform connection
     """
     from urllib.parse import urlencode
+    import secrets
     
     if platform in ['instagram', 'facebook']:
         # Real OAuth for Instagram/Facebook
@@ -658,10 +659,38 @@ async def get_oauth_url(platform: str, user_id: str):
             "oauth_url": oauth_url,
             "mock_mode": False
         }
+    elif platform == 'x':
+        # Real OAuth for X (Twitter)
+        # Generate PKCE challenge
+        code_verifier = secrets.token_urlsafe(32)
+        
+        # Store code_verifier temporarily
+        await db.oauth_state.insert_one({
+            "user_id": user_id,
+            "platform": "x",
+            "code_verifier": code_verifier,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+        
+        params = {
+            'response_type': 'code',
+            'client_id': os.environ.get('TWITTER_CLIENT_ID'),
+            'redirect_uri': f"{os.environ.get('OAUTH_REDIRECT_BASE_URL')}/api/social/callback/x",
+            'scope': 'tweet.read tweet.write users.read offline.access',
+            'state': user_id,
+            'code_challenge': code_verifier,
+            'code_challenge_method': 'plain'
+        }
+        
+        oauth_url = f"https://twitter.com/i/oauth2/authorize?{urlencode(params)}"
+        return {
+            "platform": platform,
+            "oauth_url": oauth_url,
+            "mock_mode": False
+        }
     else:
         # Mock mode for other platforms
         oauth_urls = {
-            "x": "https://twitter.com/i/oauth2/authorize",
             "linkedin": "https://www.linkedin.com/oauth/v2/authorization",
             "youtube": "https://accounts.google.com/o/oauth2/v2/auth",
             "tiktok": "https://www.tiktok.com/auth/authorize",
