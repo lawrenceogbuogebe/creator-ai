@@ -1,23 +1,64 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { authAPI } from '@/lib/api';
-import { setUser } from '@/lib/utils';
+import { authAPI, socialAPI } from '@/lib/api';
+import { setUser, getUser } from '@/lib/utils';
 
 const AuthPage = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [socialLoading, setSocialLoading] = useState(null);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     password: '',
   });
   const navigate = useNavigate();
+
+  // Check if already logged in
+  useEffect(() => {
+    const user = getUser();
+    if (user) {
+      navigate('/dashboard');
+    }
+  }, [navigate]);
+
+  // Social media platforms for login
+  const socialPlatforms = [
+    {
+      id: 'tiktok',
+      name: 'TikTok',
+      logo: 'https://sf-tb-sg.ibytedtos.com/obj/eden-sg/uhtyvueh7nulogpoguhm/tiktok-icon2.png',
+      color: '#000000',
+      bgGradient: 'from-black to-gray-800'
+    },
+    {
+      id: 'instagram',
+      name: 'Instagram',
+      logo: 'https://upload.wikimedia.org/wikipedia/commons/a/a5/Instagram_icon.png',
+      color: '#E4405F',
+      bgGradient: 'from-purple-600 via-pink-600 to-orange-500'
+    },
+    {
+      id: 'x',
+      name: 'X (Twitter)',
+      logo: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTE4LjI0NCAyLjI1SDIxLjU1MkwxNC4zMjUgMTAuNTFMMjIuODI3IDIxLjc1SDE2LjE3TDEwLjk1NiAxNC45MzNMNC45OSAyMS43NUgxLjY4TDkuNDEgMTIuOTE1TDEuMjU0IDIuMjVINy45OEwxMi43NTMgOC40ODE1TDE4LjI0NCAyLjI1Wk0xNy4wODMgMTkuNzdIMTkuMDE2TDcuMDg0IDQuMTI2SDUuMDUzTDE3LjA4MyAxOS43N1oiIGZpbGw9ImJsYWNrIi8+Cjwvc3ZnPg==',
+      color: '#000000',
+      bgGradient: 'from-black to-gray-900'
+    },
+    {
+      id: 'facebook',
+      name: 'Facebook',
+      logo: 'https://upload.wikimedia.org/wikipedia/commons/5/51/Facebook_f_logo_%282019%29.svg',
+      color: '#1877F2',
+      bgGradient: 'from-blue-600 to-blue-700'
+    }
+  ];
 
   const handleSubmit = async (e) => {
     e.preventDefault();
