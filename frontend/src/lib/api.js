@@ -51,7 +51,9 @@ export const brandKitAPI = {
 // Social APIs
 export const socialAPI = {
   getAccounts: (userId) => api.get(`/social/accounts/${userId}`),
+  getOAuthUrl: (platform, userId) => api.get(`/social/oauth-url/${platform}?user_id=${userId}`),
   connect: (userId, platform) => api.post('/social/connect', { user_id: userId, platform }),
+  disconnect: (accountId) => api.delete(`/social/disconnect/${accountId}`),
 };
 
 // Team APIs
