@@ -1427,6 +1427,238 @@ async def x_oauth_callback(code: str, state: str):
         """
         return HTMLResponse(content=html_content)
 
+
+@api_router.get("/social/callback/youtube")
+async def youtube_oauth_callback(code: str, state: str):
+    """Handle YouTube OAuth callback"""
+    import requests
+    
+    try:
+        # Verify state
+        oauth_state = await db.oauth_state.find_one({
+            "state": state,
+            "platform": "youtube"
+        })
+        
+        if not oauth_state:
+            html_content = """
+            <!DOCTYPE html>
+            <html>
+            <head><title>Error</title></head>
+            <body>
+                <script>
+                    if (window.opener) {
+                        window.opener.postMessage({type: 'oauth-error', platform: 'youtube', error: 'invalid_state'}, '*');
+                        setTimeout(() => window.close(), 2000);
+                    }
+                </script>
+                <p style="text-align: center; font-family: Arial;">Invalid state. This window will close...</p>
+            </body>
+            </html>
+            """
+            return HTMLResponse(content=html_content)
+        
+        user_id = oauth_state['user_id']
+        
+        # Exchange code for tokens
+        token_url = "https://oauth2.googleapis.com/token"
+        
+        data = {
+            'code': code,
+            'client_id': os.environ.get('YOUTUBE_CLIENT_ID'),
+            'client_secret': os.environ.get('YOUTUBE_CLIENT_SECRET'),
+            'redirect_uri': f"{os.environ.get('OAUTH_REDIRECT_BASE_URL')}/api/social/callback/youtube",
+            'grant_type': 'authorization_code'
+        }
+        
+        response = requests.post(token_url, data=data)
+        token_data = response.json()
+        
+        if 'access_token' not in token_data:
+            logging.error(f"Failed to get YouTube access token: {token_data}")
+            html_content = """
+            <!DOCTYPE html>
+            <html>
+            <head><title>Error</title></head>
+            <body>
+                <script>
+                    if (window.opener) {
+                        window.opener.postMessage({type: 'oauth-error', platform: 'youtube', error: 'auth_failed'}, '*');
+                        setTimeout(() => window.close(), 1500);
+                    }
+                </script>
+                <p style="text-align: center; font-family: Arial;">Authentication failed.<br>This window will close...</p>
+            </body>
+            </html>
+            """
+            return HTMLResponse(content=html_content)
+        
+        access_token = token_data['access_token']
+        refresh_token = token_data.get('refresh_token')
+        expires_in = token_data.get('expires_in', 3600)
+        
+        # Get channel info using YouTube Data API
+        from googleapiclient.discovery import build
+        from google.oauth2.credentials import Credentials
+        
+        credentials = Credentials(token=access_token)
+        youtube = build('youtube', 'v3', credentials=credentials)
+        
+        # Get channel info
+        channels_response = youtube.channels().list(
+            part='snippet,contentDetails,statistics',
+            mine=True
+        ).execute()
+        
+        if not channels_response.get('items'):
+            html_content = """
+            <!DOCTYPE html>
+            <html>
+            <head><title>Error</title></head>
+            <body>
+                <script>
+                    if (window.opener) {
+                        window.opener.postMessage({type: 'oauth-error', platform: 'youtube', error: 'no_channel'}, '*');
+                        setTimeout(() => window.close(), 2000);
+                    }
+                </script>
+                <p style="text-align: center; font-family: Arial;">No YouTube channel found.<br>This window will close...</p>
+            </body>
+            </html>
+            """
+            return HTMLResponse(content=html_content)
+        
+        channel = channels_response['items'][0]
+        channel_id = channel['id']
+        channel_title = channel['snippet']['title']
+        channel_thumbnail = channel['snippet']['thumbnails']['default']['url']
+        
+        # Check if account already exists
+        existing = await db.social_accounts.find_one({
+            "user_id": user_id,
+            "platform": "youtube"
+        })
+        
+        if existing:
+            # Update existing
+            await db.social_accounts.update_one(
+                {"user_id": user_id, "platform": "youtube"},
+                {"$set": {
+                    "account_name": channel_title,
+                    "account_handle": f"@{channel['snippet'].get('customUrl', channel_id)}",
+                    "profile_pic_url": channel_thumbnail,
+                    "is_connected": True,
+                    "access_token": access_token,
+                    "refresh_token": refresh_token,
+                    "token_expires_at": (datetime.now(timezone.utc) + timedelta(seconds=expires_in)).isoformat(),
+                    "platform_user_id": channel_id
+                }}
+            )
+        else:
+            # Create new
+            account = SocialAccount(
+                user_id=user_id,
+                platform='youtube',
+                account_name=channel_title,
+                account_handle=f"@{channel['snippet'].get('customUrl', channel_id)}",
+                profile_pic_url=channel_thumbnail,
+                is_connected=True,
+                access_token=access_token,
+                refresh_token=refresh_token,
+                token_expires_at=datetime.now(timezone.utc) + timedelta(seconds=expires_in),
+                platform_user_id=channel_id
+            )
+            
+            doc = account.model_dump()
+            doc['created_at'] = doc['created_at'].isoformat()
+            doc['token_expires_at'] = doc['token_expires_at'].isoformat()
+            
+            await db.social_accounts.insert_one(doc)
+        
+        # Clean up oauth_state
+        await db.oauth_state.delete_one({"state": state, "platform": "youtube"})
+        
+        # Return HTML that closes popup and notifies parent
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>YouTube Connected</title>
+            <style>
+                body {{
+                    font-family: 'Inter', sans-serif;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    height: 100vh;
+                    margin: 0;
+                    background: linear-gradient(135deg, #FF0000 0%, #CC0000 100%);
+                    color: white;
+                }}
+                .container {{
+                    text-align: center;
+                    padding: 40px;
+                    background: rgba(255, 255, 255, 0.1);
+                    backdrop-filter: blur(10px);
+                    border-radius: 20px;
+                    border: 1px solid rgba(255, 255, 255, 0.2);
+                }}
+                .success-icon {{
+                    font-size: 60px;
+                    margin-bottom: 20px;
+                }}
+                h1 {{
+                    font-size: 24px;
+                    margin-bottom: 10px;
+                }}
+                p {{
+                    font-size: 14px;
+                    opacity: 0.9;
+                }}
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="success-icon">✅</div>
+                <h1>YouTube Connected!</h1>
+                <p>Channel: {channel_title}</p>
+                <p>This window will close automatically...</p>
+            </div>
+            <script>
+                // Send message to parent window
+                if (window.opener) {{
+                    window.opener.postMessage({{
+                        type: 'oauth-success',
+                        platform: 'youtube',
+                        channel: '{channel_title}'
+                    }}, '*');
+                    setTimeout(() => window.close(), 1500);
+                }}
+            </script>
+        </body>
+        </html>
+        """
+        return HTMLResponse(content=html_content)
+        
+    except Exception as e:
+        logging.error(f"YouTube OAuth error: {str(e)}")
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head><title>Error</title></head>
+        <body>
+            <script>
+                if (window.opener) {{
+                    window.opener.postMessage({{type: 'oauth-error', platform: 'youtube', error: 'oauth_failed'}}, '*');
+                    setTimeout(() => window.close(), 2000);
+                }}
+            </script>
+            <p style="text-align: center; font-family: Arial;">Connection failed: {str(e)}<br>This window will close...</p>
+        </body>
+        </html>
+        """
+        return HTMLResponse(content=html_content)
+
 # ==================== TEAM ====================
 
 @api_router.post("/team/invite")
