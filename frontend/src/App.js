@@ -12,6 +12,8 @@ import Analytics from './pages/Analytics';
 import BrandKitPage from './pages/BrandKitPage';
 import TeamPage from './pages/TeamPage';
 import SettingsPage from './pages/SettingsPage';
+import TermsOfService from './pages/TermsOfService';
+import PrivacyPolicy from './pages/PrivacyPolicy';
 
 function App() {
   return (
