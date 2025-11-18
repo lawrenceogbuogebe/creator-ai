@@ -15,8 +15,8 @@ These have been added to `/app/backend/.env` ✅
 
 ### For Current Testing (Emergentagent Preview):
 ```
-https://content-nexus-39.preview.emergentagent.com/api/social/callback/instagram
-https://content-nexus-39.preview.emergentagent.com/api/social/callback/facebook
+https://content-genius-103.preview.emergentagent.com/api/social/callback/instagram
+https://content-genius-103.preview.emergentagent.com/api/social/callback/facebook
 ```
 
 ### For Vercel Deployment (After You Deploy):
@@ -35,11 +35,11 @@ https://creatorzai.com/api/social/callback/facebook
 
 **Option 3: Multiple Domains (Recommended - add all)**
 ```
-https://content-nexus-39.preview.emergentagent.com/api/social/callback/instagram
+https://content-genius-103.preview.emergentagent.com/api/social/callback/instagram
 https://creatorzai.vercel.app/api/social/callback/instagram
 https://creatorzai.com/api/social/callback/instagram
 
-https://content-nexus-39.preview.emergentagent.com/api/social/callback/facebook
+https://content-genius-103.preview.emergentagent.com/api/social/callback/facebook
 https://creatorzai.vercel.app/api/social/callback/facebook
 https://creatorzai.com/api/social/callback/facebook
 ```
@@ -61,7 +61,7 @@ https://creatorzai.com/api/social/callback/facebook
 3. Find **"Valid OAuth Redirect URIs"** or **"Redirect URIs"**
 4. **Add these URLs** (one per line):
    ```
-   https://content-nexus-39.preview.emergentagent.com/api/social/callback/instagram
+   https://content-genius-103.preview.emergentagent.com/api/social/callback/instagram
    ```
 5. Click **"Save Changes"**
 
@@ -70,7 +70,7 @@ https://creatorzai.com/api/social/callback/facebook
 2. Find **"Valid OAuth Redirect URIs"**
 3. **Add these URLs**:
    ```
-   https://content-nexus-39.preview.emergentagent.com/api/social/callback/facebook
+   https://content-genius-103.preview.emergentagent.com/api/social/callback/facebook
    ```
 4. Click **"Save Changes"**
 
@@ -155,7 +155,7 @@ To post to Instagram via API, you need:
 ## 🧪 Testing the OAuth Flow
 
 ### Test Instagram Connection:
-1. Go to: https://content-nexus-39.preview.emergentagent.com/composer
+1. Go to: https://content-genius-103.preview.emergentagent.com/composer
 2. Click the **Instagram** platform card
 3. You'll be redirected to Facebook login
 4. **Grant permissions** when asked
@@ -175,7 +175,7 @@ To post to Instagram via API, you need:
 ### Issue 1: "URL Blocked: This redirect failed"
 **Solution**: Make sure you added the callback URL in Facebook settings:
 - Go to **Facebook Login** → **Settings** → **Valid OAuth Redirect URIs**
-- Add: `https://content-nexus-39.preview.emergentagent.com/api/social/callback/instagram`
+- Add: `https://content-genius-103.preview.emergentagent.com/api/social/callback/instagram`
 
 ### Issue 2: "No Instagram Business Account found"
 **Solution**: 
@@ -259,7 +259,7 @@ Before testing, make sure:
 
 ## 📞 Test Now!
 
-**Current Testing URL**: https://content-nexus-39.preview.emergentagent.com/composer
+**Current Testing URL**: https://content-genius-103.preview.emergentagent.com/composer
 
 1. **Login to CreatorzAi**
 2. **Go to Composer**
