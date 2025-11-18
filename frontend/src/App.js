@@ -21,8 +21,8 @@ function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/auth" element={<AuthPage />} />
           <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/composer" element={<Composer />} />
-          <Route path="/composer/:postId" element={<Composer />} />
+          <Route path="/composer" element={<ComposerImproved />} />
+          <Route path="/composer/:postId" element={<ComposerImproved />} />
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/analytics" element={<Analytics />} />
           <Route path="/brandkit" element={<BrandKitPage />} />
