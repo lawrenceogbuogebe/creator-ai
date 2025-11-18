@@ -698,6 +698,204 @@ async def disconnect_platform(account_id: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# ==================== OAUTH CALLBACKS ====================
+
+@api_router.get("/social/callback/instagram")
+async def instagram_oauth_callback(code: str, state: str):
+    """Handle Instagram OAuth callback"""
+    from urllib.parse import urlencode
+    from fastapi.responses import RedirectResponse
+    import requests
+    
+    user_id = state
+    
+    try:
+        # Exchange code for access token
+        token_url = "https://graph.facebook.com/v18.0/oauth/access_token"
+        params = {
+            'client_id': os.environ.get('FACEBOOK_APP_ID'),
+            'client_secret': os.environ.get('FACEBOOK_APP_SECRET'),
+            'redirect_uri': f"{os.environ.get('OAUTH_REDIRECT_BASE_URL')}/api/social/callback/instagram",
+            'code': code
+        }
+        
+        response = requests.get(token_url, params=params)
+        data = response.json()
+        
+        if 'access_token' not in data:
+            logging.error(f"Failed to get access token: {data}")
+            return RedirectResponse(url=f"{os.environ.get('FRONTEND_URL')}/composer?error=auth_failed")
+        
+        access_token = data['access_token']
+        
+        # Get user's Facebook pages
+        pages_response = requests.get(
+            "https://graph.facebook.com/v18.0/me/accounts",
+            params={'access_token': access_token}
+        )
+        pages = pages_response.json().get('data', [])
+        
+        if not pages:
+            return RedirectResponse(url=f"{os.environ.get('FRONTEND_URL')}/composer?error=no_pages")
+        
+        # Get first page (or you can let user select later)
+        page = pages[0]
+        page_id = page['id']
+        page_token = page['access_token']
+        
+        # Get Instagram Business Account linked to this page
+        ig_response = requests.get(
+            f"https://graph.facebook.com/v18.0/{page_id}",
+            params={
+                'fields': 'instagram_business_account',
+                'access_token': page_token
+            }
+        )
+        ig_data = ig_response.json()
+        
+        if 'instagram_business_account' not in ig_data:
+            return RedirectResponse(url=f"{os.environ.get('FRONTEND_URL')}/composer?error=no_instagram")
+        
+        ig_account_id = ig_data['instagram_business_account']['id']
+        
+        # Get Instagram profile info
+        profile_response = requests.get(
+            f"https://graph.facebook.com/v18.0/{ig_account_id}",
+            params={
+                'fields': 'username,profile_picture_url',
+                'access_token': page_token
+            }
+        )
+        profile = profile_response.json()
+        
+        # Check if account already exists
+        existing = await db.social_accounts.find_one({
+            "user_id": user_id,
+            "platform": "instagram"
+        })
+        
+        if existing:
+            # Update existing
+            await db.social_accounts.update_one(
+                {"user_id": user_id, "platform": "instagram"},
+                {"$set": {
+                    "account_name": profile.get('username'),
+                    "account_handle": f"@{profile.get('username')}",
+                    "profile_pic_url": profile.get('profile_picture_url'),
+                    "is_connected": True,
+                    "access_token": page_token,
+                    "token_expires_at": (datetime.now(timezone.utc) + timedelta(days=60)).isoformat()
+                }}
+            )
+        else:
+            # Create new account
+            account = SocialAccount(
+                user_id=user_id,
+                platform='instagram',
+                account_name=profile.get('username'),
+                account_handle=f"@{profile.get('username')}",
+                profile_pic_url=profile.get('profile_picture_url'),
+                is_connected=True,
+                access_token=page_token,
+                token_expires_at=datetime.now(timezone.utc) + timedelta(days=60)
+            )
+            
+            doc = account.model_dump()
+            doc['created_at'] = doc['created_at'].isoformat()
+            doc['token_expires_at'] = doc['token_expires_at'].isoformat()
+            
+            await db.social_accounts.insert_one(doc)
+        
+        # Redirect to frontend with success
+        return RedirectResponse(url=f"{os.environ.get('FRONTEND_URL')}/composer?connected=instagram")
+        
+    except Exception as e:
+        logging.error(f"Instagram OAuth error: {str(e)}")
+        return RedirectResponse(url=f"{os.environ.get('FRONTEND_URL')}/composer?error=oauth_failed")
+
+@api_router.get("/social/callback/facebook")
+async def facebook_oauth_callback(code: str, state: str):
+    """Handle Facebook OAuth callback"""
+    from urllib.parse import urlencode
+    from fastapi.responses import RedirectResponse
+    import requests
+    
+    user_id = state
+    
+    try:
+        # Exchange code for token
+        token_url = "https://graph.facebook.com/v18.0/oauth/access_token"
+        params = {
+            'client_id': os.environ.get('FACEBOOK_APP_ID'),
+            'client_secret': os.environ.get('FACEBOOK_APP_SECRET'),
+            'redirect_uri': f"{os.environ.get('OAUTH_REDIRECT_BASE_URL')}/api/social/callback/facebook",
+            'code': code
+        }
+        
+        response = requests.get(token_url, params=params)
+        data = response.json()
+        
+        if 'access_token' not in data:
+            return RedirectResponse(url=f"{os.environ.get('FRONTEND_URL')}/composer?error=auth_failed")
+        
+        access_token = data['access_token']
+        
+        # Get user's pages
+        pages_response = requests.get(
+            "https://graph.facebook.com/v18.0/me/accounts",
+            params={'access_token': access_token}
+        )
+        pages = pages_response.json().get('data', [])
+        
+        if not pages:
+            return RedirectResponse(url=f"{os.environ.get('FRONTEND_URL')}/composer?error=no_pages")
+        
+        page = pages[0]
+        
+        # Check if account already exists
+        existing = await db.social_accounts.find_one({
+            "user_id": user_id,
+            "platform": "facebook"
+        })
+        
+        if existing:
+            # Update existing
+            await db.social_accounts.update_one(
+                {"user_id": user_id, "platform": "facebook"},
+                {"$set": {
+                    "account_name": page['name'],
+                    "account_handle": page['name'],
+                    "profile_pic_url": f"https://graph.facebook.com/{page['id']}/picture",
+                    "is_connected": True,
+                    "access_token": page['access_token'],
+                    "token_expires_at": (datetime.now(timezone.utc) + timedelta(days=60)).isoformat()
+                }}
+            )
+        else:
+            # Create new
+            account = SocialAccount(
+                user_id=user_id,
+                platform='facebook',
+                account_name=page['name'],
+                account_handle=page['name'],
+                profile_pic_url=f"https://graph.facebook.com/{page['id']}/picture",
+                is_connected=True,
+                access_token=page['access_token'],
+                token_expires_at=datetime.now(timezone.utc) + timedelta(days=60)
+            )
+            
+            doc = account.model_dump()
+            doc['created_at'] = doc['created_at'].isoformat()
+            doc['token_expires_at'] = doc['token_expires_at'].isoformat()
+            
+            await db.social_accounts.insert_one(doc)
+        
+        return RedirectResponse(url=f"{os.environ.get('FRONTEND_URL')}/composer?connected=facebook")
+        
+    except Exception as e:
+        logging.error(f"Facebook OAuth error: {str(e)}")
+        return RedirectResponse(url=f"{os.environ.get('FRONTEND_URL')}/composer?error=oauth_failed")
+
 # ==================== TEAM ====================
 
 @api_router.post("/team/invite")
