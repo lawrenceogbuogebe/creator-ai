@@ -741,7 +741,15 @@ const ComposerImproved = () => {
                       )}
                       
                       {!connectedAccount && (
-                        <p className="text-xs text-gray-500 mt-2">Click to connect</p>
+                        <div className="mt-2">
+                          <p className="text-xs text-gray-500">Click to connect</p>
+                          {platform.id === 'instagram' && (
+                            <p className="text-xs text-blue-600 mt-1 flex items-center">
+                              <span className="mr-1">ℹ️</span>
+                              Uses Facebook login
+                            </p>
+                          )}
+                        </div>
                       )}
                     </div>
                   );
