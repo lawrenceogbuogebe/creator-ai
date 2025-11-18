@@ -716,12 +716,36 @@ async def get_oauth_url(platform: str, user_id: str):
             "oauth_url": oauth_url,
             "mock_mode": False
         }
+    elif platform == 'tiktok':
+        # Real OAuth for TikTok
+        # Generate and store state (using csrf_state as per TikTok docs)
+        csrf_state = secrets.token_urlsafe(32)
+        
+        await db.oauth_state.insert_one({
+            "user_id": user_id,
+            "platform": "tiktok",
+            "state": csrf_state,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+        
+        params = {
+            'client_key': os.environ.get('TIKTOK_CLIENT_KEY'),
+            'redirect_uri': f"{os.environ.get('OAUTH_REDIRECT_BASE_URL')}/api/social/callback/tiktok",
+            'response_type': 'code',
+            'scope': 'user.info.basic,video.upload',
+            'state': csrf_state
+        }
+        
+        oauth_url = f"https://www.tiktok.com/v2/auth/authorize/?{urlencode(params)}"
+        return {
+            "platform": platform,
+            "oauth_url": oauth_url,
+            "mock_mode": False
+        }
     else:
         # Mock mode for other platforms
         oauth_urls = {
             "linkedin": "https://www.linkedin.com/oauth/v2/authorization",
-            "youtube": "https://accounts.google.com/o/oauth2/v2/auth",
-            "tiktok": "https://www.tiktok.com/auth/authorize",
             "whatsapp": "https://www.whatsapp.com/oauth/authorize"
         }
         
