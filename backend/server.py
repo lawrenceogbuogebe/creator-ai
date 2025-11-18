@@ -274,29 +274,65 @@ Return ONLY this JSON format (no markdown, no code blocks):
         response = await chat.send_message(user_message)
         
         # Parse response - try to extract JSON
+        captions = []
         try:
-            # Try to parse as JSON
             if isinstance(response, str):
                 # Remove markdown code blocks if present
                 clean_response = response.strip()
-                if clean_response.startswith('```'):
-                    lines = clean_response.split('\n')
-                    clean_response = '\n'.join(lines[1:-1]) if len(lines) > 2 else clean_response
-                    clean_response = clean_response.replace('```json', '').replace('```', '').strip()
+                if '```' in clean_response:
+                    # Extract content between code blocks
+                    start = clean_response.find('[')
+                    end = clean_response.rfind(']') + 1
+                    if start != -1 and end > start:
+                        clean_response = clean_response[start:end]
                 
+                # Try to parse JSON
                 captions = json.loads(clean_response)
+                
+                # Validate structure
+                if not isinstance(captions, list) or len(captions) == 0:
+                    raise ValueError("Invalid caption format")
+                    
             else:
-                captions = response
-        except:
-            # Fallback: generate simple variations
+                captions = response if isinstance(response, list) else [response]
+                
+        except Exception as e:
+            logging.error(f"Failed to parse captions JSON: {str(e)}, Response: {response[:200] if isinstance(response, str) else response}")
+            
+            # Fallback: Create proper captions from the text response
+            base_text = response if isinstance(response, str) else "Check out this amazing content!"
+            
             captions = [
                 {
-                    "caption_text": f"Variation {i+1}: {response[:100] if isinstance(response, str) else 'Generated caption'}",
-                    "hashtags": ["#viral", "#content", "#socialmedia", "#creative", "#trending"],
-                    "emoji_count": 3,
-                    "reason": "AI-generated variation"
+                    "caption_text": f"{base_text[:150]}... ✨",
+                    "hashtags": ["#viral", "#trending", "#content", "#creative", "#fyp"],
+                    "style": "Short & Engaging",
+                    "best_for": "Instagram, TikTok"
+                },
+                {
+                    "caption_text": f"✨ {base_text[:120]}... What do you think?",
+                    "hashtags": ["#socialmedia", "#content", "#viral", "#trending", "#community"],
+                    "style": "Question Hook",
+                    "best_for": "Facebook, Instagram"
+                },
+                {
+                    "caption_text": f"💫 {base_text[:130]}... Link in bio!",
+                    "hashtags": ["#newpost", "#contentcreator", "#viral", "#trending", "#explore"],
+                    "style": "Call-to-Action",
+                    "best_for": "All platforms"
+                },
+                {
+                    "caption_text": f"{base_text[:140]}... 🔥",
+                    "hashtags": ["#lifestyle", "#inspiration", "#viral", "#trending", "#motivation"],
+                    "style": "Inspirational",
+                    "best_for": "LinkedIn, Instagram"
+                },
+                {
+                    "caption_text": f"This! 👏 {base_text[:120]}...",
+                    "hashtags": ["#relatable", "#real", "#viral", "#trending", "#mood"],
+                    "style": "Relatable",
+                    "best_for": "X, TikTok"
                 }
-                for i in range(5)
             ]
         
         return {
