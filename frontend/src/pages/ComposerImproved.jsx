@@ -64,12 +64,6 @@ const ComposerImproved = () => {
       color: '#000000'
     },
     { 
-      id: 'linkedin', 
-      label: 'LinkedIn', 
-      logo: 'https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png',
-      color: '#0A66C2'
-    },
-    { 
       id: 'tiktok', 
       label: 'TikTok', 
       logo: 'https://sf-tb-sg.ibytedtos.com/obj/eden-sg/uhtyvueh7nulogpoguhm/tiktok-icon2.png',
