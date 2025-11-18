@@ -425,7 +425,17 @@ const ComposerImproved = () => {
             </Card>
 
             {/* AI Controls */}
-            <Card className="p-6 glass border-white/40">
+            <Card className="p-6 glass border-white/40 relative">
+              {generating && (
+                <div className="absolute inset-0 bg-white/80 backdrop-blur-sm rounded-xl flex items-center justify-center z-10">
+                  <div className="text-center">
+                    <Loader2 className="w-12 h-12 animate-spin text-[#6365F1] mx-auto mb-3" />
+                    <p className="text-sm font-medium text-gray-700">AI is analyzing and generating...</p>
+                    <p className="text-xs text-gray-500 mt-1">This may take 10-30 seconds</p>
+                  </div>
+                </div>
+              )}
+              
               <h2 className="text-xl font-heading font-semibold mb-4">2. AI Generation</h2>
               
               <div className="space-y-4">
