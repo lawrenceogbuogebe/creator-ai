@@ -246,14 +246,32 @@ const LandingPage = () => {
 
       {/* Footer */}
       <footer className="py-12 px-6 bg-gray-900 text-white">
-        <div className="max-w-7xl mx-auto text-center">
-          <div className="flex items-center justify-center space-x-2 mb-4">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#6365F1] to-[#8B5CF6] flex items-center justify-center">
-              <Sparkles className="w-5 h-5" />
+        <div className="max-w-7xl mx-auto">
+          <div className="flex flex-col md:flex-row justify-between items-center">
+            <div className="flex items-center space-x-2 mb-4 md:mb-0">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#6365F1] to-[#8B5CF6] flex items-center justify-center">
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <span className="text-xl font-heading font-bold">CreatorzAi</span>
             </div>
-            <span className="text-xl font-heading font-bold">CreatorzAi</span>
+            
+            <div className="flex gap-6 mb-4 md:mb-0">
+              <button
+                onClick={() => navigate('/terms')}
+                className="text-sm text-gray-400 hover:text-white transition-colors"
+              >
+                Terms of Service
+              </button>
+              <button
+                onClick={() => navigate('/privacy')}
+                className="text-sm text-gray-400 hover:text-white transition-colors"
+              >
+                Privacy Policy
+              </button>
+            </div>
+            
+            <p className="text-gray-400 text-sm">© 2025 CreatorzAi. All rights reserved.</p>
           </div>
-          <p className="text-gray-400 text-sm">© 2025 CreatorzAi. All rights reserved.</p>
         </div>
       </footer>
     </div>
