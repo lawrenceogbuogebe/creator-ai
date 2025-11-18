@@ -223,17 +223,61 @@ async def upload_media(file: UploadFile = File(...), user_id: str = Form(...)):
 @api_router.post("/composer/generate-captions")
 async def generate_captions(request: CaptionGenerateRequest):
     try:
-        # Initialize LLM chat
+        # Get post to analyze image
+        post = await db.posts.find_one({"id": request.post_id}, {"_id": 0})
+        if not post:
+            raise HTTPException(status_code=404, detail="Post not found")
+        
+        # Analyze image context if media exists
+        image_context = ""
+        if post.get('media_url') and post.get('media_type') == 'image':
+            # Use GPT-4o Vision for image analysis
+            vision_chat = LlmChat(
+                api_key=EMERGENT_LLM_KEY,
+                session_id=f"vision-{request.post_id}",
+                system_message="You are an expert at analyzing images for social media context. Describe what you see in detail: setting, mood, objects, people, colors, and suggest the best content angle (e.g., birthday celebration, wedding, business promo, lifestyle, thirst trap, motivational, product launch, etc.)."
+            ).with_model("openai", "gpt-4o")
+            
+            vision_message = UserMessage(
+                text="Analyze this image and describe the context, mood, and best social media angle.",
+                image_url=post['media_url']
+            )
+            
+            image_context = await vision_chat.send_message(vision_message)
+        
+        # Generate captions with image context
+        caption_prompt = f"""Generate 5 viral, human-sounding social media captions for platforms: {', '.join(request.platforms)}.
+
+IMAGE CONTEXT: {image_context if image_context else 'No image provided'}
+USER CONTEXT: {request.prompt}
+TONE: {request.tone}
+LENGTH: {request.length}
+
+IMPORTANT RULES:
+- Sound natural and human, NOT AI-generated
+- Use minimal emojis (max 2-3 per caption, and only when natural)
+- Match the vibe of the image context (birthday, wedding, business, lifestyle, thirst trap, etc.)
+- Be engaging and viral-worthy
+- Include platform-specific best practices
+- Vary the style across all 5 captions
+
+Return ONLY valid JSON array with this exact structure:
+[
+  {{
+    "caption_text": "the actual caption text here",
+    "hashtags": ["hashtag1", "hashtag2", "hashtag3", "hashtag4", "hashtag5"],
+    "style": "description of this variation style",
+    "best_for": "which platforms this works best for"
+  }}
+]"""
+        
         chat = LlmChat(
             api_key=EMERGENT_LLM_KEY,
             session_id=f"caption-{request.post_id}",
-            system_message=f"You are CreatorzAi, an expert social media copywriter. Generate {request.length} length captions in a {request.tone} tone. Return exactly 5 caption variations in JSON format with keys: caption_text, hashtags (array of 5), emoji_count, reason."
+            system_message="You are a viral social media expert. Generate authentic, human-sounding captions."
         ).with_model("openai", "gpt-4o")
         
-        user_message = UserMessage(
-            text=f"Generate 5 viral social media captions for platforms: {', '.join(request.platforms)}. Context: {request.prompt}. Make them engaging and platform-optimized."
-        )
-        
+        user_message = UserMessage(text=caption_prompt)
         response = await chat.send_message(user_message)
         
         # Parse response - try to extract JSON
