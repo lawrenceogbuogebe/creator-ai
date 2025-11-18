@@ -15,8 +15,9 @@ from io import BytesIO
 from PIL import Image
 import json
 
-from emergentintegrations.llm.chat import LlmChat, UserMessage
+from emergentintegrations.llm.chat import LlmChat, UserMessage, FileContent
 from emergentintegrations.llm.openai.image_generation import OpenAIImageGeneration
+import re
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
