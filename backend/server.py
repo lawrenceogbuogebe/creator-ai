@@ -1101,7 +1101,22 @@ async def facebook_oauth_callback(code: str, state: str):
         
     except Exception as e:
         logging.error(f"Facebook OAuth error: {str(e)}")
-        return RedirectResponse(url=f"{os.environ.get('FRONTEND_URL')}/composer?error=oauth_failed")
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head><title>Error</title></head>
+        <body>
+            <script>
+                if (window.opener) {{
+                    window.opener.postMessage({{type: 'oauth-error', platform: 'facebook', error: 'oauth_failed'}}, '*');
+                    setTimeout(() => window.close(), 2000);
+                }}
+            </script>
+            <p style="text-align: center; font-family: Arial;">Connection failed: {str(e)}<br>This window will close...</p>
+        </body>
+        </html>
+        """
+        return HTMLResponse(content=html_content)
 
 # ==================== TEAM ====================
 
