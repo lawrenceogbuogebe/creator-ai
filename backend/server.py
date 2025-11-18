@@ -742,11 +742,20 @@ async def get_oauth_url(platform: str, user_id: str):
             "oauth_url": oauth_url,
             "mock_mode": False
         }
+    elif platform == 'whatsapp':
+        # WhatsApp uses token-based auth (from Meta Business Suite)
+        # No OAuth flow needed - directly connect with token
+        return {
+            "platform": platform,
+            "oauth_url": "#",
+            "instructions": "WhatsApp uses token-based authentication. Connect directly.",
+            "mock_mode": False,
+            "direct_connect": True
+        }
     else:
         # Mock mode for other platforms
         oauth_urls = {
-            "linkedin": "https://www.linkedin.com/oauth/v2/authorization",
-            "whatsapp": "https://www.whatsapp.com/oauth/authorize"
+            "linkedin": "https://www.linkedin.com/oauth/v2/authorization"
         }
         
         return {
