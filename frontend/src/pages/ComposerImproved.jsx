@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import { CopyToClipboard } from 'react-copy-to-clipboard';
 import Navbar from '@/components/Navbar';
+import PopupPermissionDialog from '@/components/PopupPermissionDialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
