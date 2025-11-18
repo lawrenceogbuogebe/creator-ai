@@ -784,7 +784,22 @@ async def instagram_oauth_callback(code: str, state: str):
         ig_data = ig_response.json()
         
         if 'instagram_business_account' not in ig_data:
-            return RedirectResponse(url=f"{os.environ.get('FRONTEND_URL')}/composer?error=no_instagram")
+            html_content = """
+            <!DOCTYPE html>
+            <html>
+            <head><title>Error</title></head>
+            <body>
+                <script>
+                    if (window.opener) {
+                        window.opener.postMessage({type: 'oauth-error', platform: 'instagram', error: 'no_instagram'}, '*');
+                        setTimeout(() => window.close(), 2000);
+                    }
+                </script>
+                <p style="text-align: center; font-family: Arial;">No Instagram Business Account linked to your Page.<br>This window will close...</p>
+            </body>
+            </html>
+            """
+            return HTMLResponse(content=html_content)
         
         ig_account_id = ig_data['instagram_business_account']['id']
         
