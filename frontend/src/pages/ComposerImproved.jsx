@@ -277,13 +277,22 @@ const ComposerImproved = () => {
 
     if (!isConnected && !isCurrentlySelected) {
       // Need to connect this platform
-      toast.info(`Connecting to ${platformId}...`);
-      
       try {
-        const response = await socialAPI.connect(user.id, platformId);
-        toast.success(`${platformId} connected successfully!`);
-        await loadConnectedAccounts();
-        setSelectedPlatforms([...selectedPlatforms, platformId]);
+        const response = await socialAPI.getOAuthUrl(platformId, user.id);
+        
+        if (response.data.mock_mode) {
+          // Mock mode - auto-connect
+          toast.info(`Connecting to ${platformId}...`);
+          const connectResponse = await socialAPI.connect(user.id, platformId);
+          toast.success(`${platformId} connected!`);
+          await loadConnectedAccounts();
+          setSelectedPlatforms([...selectedPlatforms, platformId]);
+        } else {
+          // Real OAuth - open in current window (will redirect back)
+          const oauthUrl = response.data.oauth_url;
+          toast.info(`Redirecting to ${platformId} login...`);
+          window.location.href = oauthUrl;
+        }
       } catch (error) {
         toast.error(`Failed to connect ${platformId}`);
       }
