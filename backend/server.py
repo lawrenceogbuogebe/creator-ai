@@ -1683,6 +1683,233 @@ async def youtube_oauth_callback(code: str, state: str):
         """
         return HTMLResponse(content=html_content)
 
+
+@api_router.get("/social/callback/tiktok")
+async def tiktok_oauth_callback(code: str, state: str):
+    """Handle TikTok OAuth callback"""
+    import requests
+    
+    try:
+        # Verify state
+        oauth_state = await db.oauth_state.find_one({
+            "state": state,
+            "platform": "tiktok"
+        })
+        
+        if not oauth_state:
+            html_content = """
+            <!DOCTYPE html>
+            <html>
+            <head><title>Error</title></head>
+            <body>
+                <script>
+                    if (window.opener) {
+                        window.opener.postMessage({type: 'oauth-error', platform: 'tiktok', error: 'invalid_state'}, '*');
+                        setTimeout(() => window.close(), 2000);
+                    }
+                </script>
+                <p style="text-align: center; font-family: Arial;">Invalid state. This window will close...</p>
+            </body>
+            </html>
+            """
+            return HTMLResponse(content=html_content)
+        
+        user_id = oauth_state['user_id']
+        
+        # Exchange code for tokens
+        token_url = "https://open.tiktokapis.com/v2/oauth/token/"
+        
+        headers = {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'Cache-Control': 'no-cache'
+        }
+        
+        data = {
+            'client_key': os.environ.get('TIKTOK_CLIENT_KEY'),
+            'client_secret': os.environ.get('TIKTOK_CLIENT_SECRET'),
+            'code': code,
+            'grant_type': 'authorization_code',
+            'redirect_uri': f"{os.environ.get('OAUTH_REDIRECT_BASE_URL')}/api/social/callback/tiktok"
+        }
+        
+        response = requests.post(token_url, headers=headers, data=data)
+        token_data = response.json()
+        
+        if 'access_token' not in token_data:
+            logging.error(f"Failed to get TikTok access token: {token_data}")
+            html_content = """
+            <!DOCTYPE html>
+            <html>
+            <head><title>Error</title></head>
+            <body>
+                <script>
+                    if (window.opener) {
+                        window.opener.postMessage({type: 'oauth-error', platform: 'tiktok', error: 'auth_failed'}, '*');
+                        setTimeout(() => window.close(), 1500);
+                    }
+                </script>
+                <p style="text-align: center; font-family: Arial;">Authentication failed.<br>This window will close...</p>
+            </body>
+            </html>
+            """
+            return HTMLResponse(content=html_content)
+        
+        access_token = token_data['access_token']
+        refresh_token = token_data.get('refresh_token')
+        expires_in = token_data.get('expires_in', 86400)  # TikTok tokens typically expire in 24 hours
+        open_id = token_data.get('open_id')
+        
+        # Get user info using TikTok API
+        user_info_url = "https://open.tiktokapis.com/v2/user/info/"
+        user_info_headers = {
+            'Authorization': f'Bearer {access_token}',
+            'Content-Type': 'application/json'
+        }
+        user_info_data = {
+            'fields': 'open_id,union_id,avatar_url,display_name,username'
+        }
+        
+        user_response = requests.post(user_info_url, headers=user_info_headers, json=user_info_data)
+        user_info = user_response.json()
+        
+        if user_response.status_code != 200 or 'data' not in user_info:
+            logging.error(f"Failed to get TikTok user info: {user_info}")
+            # Continue with basic info from token
+            display_name = "TikTok User"
+            username = open_id
+            avatar_url = None
+        else:
+            user_data = user_info['data']['user']
+            display_name = user_data.get('display_name', 'TikTok User')
+            username = user_data.get('username', open_id)
+            avatar_url = user_data.get('avatar_url')
+        
+        # Check if account already exists
+        existing = await db.social_accounts.find_one({
+            "user_id": user_id,
+            "platform": "tiktok"
+        })
+        
+        if existing:
+            # Update existing
+            await db.social_accounts.update_one(
+                {"user_id": user_id, "platform": "tiktok"},
+                {"$set": {
+                    "account_name": display_name,
+                    "account_handle": f"@{username}",
+                    "profile_pic_url": avatar_url,
+                    "is_connected": True,
+                    "access_token": access_token,
+                    "refresh_token": refresh_token,
+                    "token_expires_at": (datetime.now(timezone.utc) + timedelta(seconds=expires_in)).isoformat(),
+                    "platform_user_id": open_id
+                }}
+            )
+        else:
+            # Create new
+            account = SocialAccount(
+                user_id=user_id,
+                platform='tiktok',
+                account_name=display_name,
+                account_handle=f"@{username}",
+                profile_pic_url=avatar_url,
+                is_connected=True,
+                access_token=access_token,
+                refresh_token=refresh_token,
+                token_expires_at=datetime.now(timezone.utc) + timedelta(seconds=expires_in),
+                platform_user_id=open_id
+            )
+            
+            doc = account.model_dump()
+            doc['created_at'] = doc['created_at'].isoformat()
+            doc['token_expires_at'] = doc['token_expires_at'].isoformat()
+            
+            await db.social_accounts.insert_one(doc)
+        
+        # Clean up oauth_state
+        await db.oauth_state.delete_one({"state": state, "platform": "tiktok"})
+        
+        # Return HTML that closes popup and notifies parent
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>TikTok Connected</title>
+            <style>
+                body {{
+                    font-family: 'Inter', sans-serif;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    height: 100vh;
+                    margin: 0;
+                    background: linear-gradient(135deg, #000000 0%, #fe2c55 100%);
+                    color: white;
+                }}
+                .container {{
+                    text-align: center;
+                    padding: 40px;
+                    background: rgba(255, 255, 255, 0.1);
+                    backdrop-filter: blur(10px);
+                    border-radius: 20px;
+                    border: 1px solid rgba(255, 255, 255, 0.2);
+                }}
+                .success-icon {{
+                    font-size: 60px;
+                    margin-bottom: 20px;
+                }}
+                h1 {{
+                    font-size: 24px;
+                    margin-bottom: 10px;
+                }}
+                p {{
+                    font-size: 14px;
+                    opacity: 0.9;
+                }}
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="success-icon">✅</div>
+                <h1>TikTok Connected!</h1>
+                <p>Account: {display_name}</p>
+                <p>This window will close automatically...</p>
+            </div>
+            <script>
+                // Send message to parent window
+                if (window.opener) {{
+                    window.opener.postMessage({{
+                        type: 'oauth-success',
+                        platform: 'tiktok',
+                        username: '{username}'
+                    }}, '*');
+                    setTimeout(() => window.close(), 1500);
+                }}
+            </script>
+        </body>
+        </html>
+        """
+        return HTMLResponse(content=html_content)
+        
+    except Exception as e:
+        logging.error(f"TikTok OAuth error: {str(e)}")
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head><title>Error</title></head>
+        <body>
+            <script>
+                if (window.opener) {{
+                    window.opener.postMessage({{type: 'oauth-error', platform: 'tiktok', error: 'oauth_failed'}}, '*');
+                    setTimeout(() => window.close(), 2000);
+                }}
+            </script>
+            <p style="text-align: center; font-family: Arial;">Connection failed: {str(e)}<br>This window will close...</p>
+        </body>
+        </html>
+        """
+        return HTMLResponse(content=html_content)
+
 # ==================== TEAM ====================
 
 @api_router.post("/team/invite")
