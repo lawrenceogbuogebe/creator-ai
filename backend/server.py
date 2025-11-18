@@ -901,6 +901,90 @@ async def disconnect_platform(account_id: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+
+# ==================== WEBHOOKS ====================
+
+@api_router.get("/social/webhook/whatsapp")
+async def whatsapp_webhook_verify(
+    hub_mode: str = Query(alias="hub.mode"),
+    hub_challenge: str = Query(alias="hub.challenge"),
+    hub_verify_token: str = Query(alias="hub.verify_token")
+):
+    """
+    WhatsApp webhook verification endpoint (GET request)
+    Meta will call this to verify the webhook during setup
+    """
+    verify_token = os.environ.get('META_WEBHOOK_VERIFY_TOKEN')
+    
+    # Check if the mode is subscribe and the verify token matches
+    if hub_mode == "subscribe" and hub_verify_token == verify_token:
+        logging.info("WhatsApp webhook verified successfully")
+        # Respond with the challenge token to verify the webhook
+        return int(hub_challenge)
+    else:
+        logging.error(f"WhatsApp webhook verification failed. Mode: {hub_mode}, Token match: {hub_verify_token == verify_token}")
+        raise HTTPException(status_code=403, detail="Verification failed")
+
+@api_router.post("/social/webhook/whatsapp")
+async def whatsapp_webhook_events(request: Request):
+    """
+    WhatsApp webhook events endpoint (POST request)
+    Receives messages, status updates, and other events from WhatsApp Business API
+    """
+    try:
+        body = await request.json()
+        logging.info(f"WhatsApp webhook event received: {json.dumps(body)}")
+        
+        # Process webhook events
+        if body.get("object") == "whatsapp_business_account":
+            entries = body.get("entry", [])
+            
+            for entry in entries:
+                changes = entry.get("changes", [])
+                
+                for change in changes:
+                    value = change.get("value", {})
+                    
+                    # Handle different event types
+                    if "messages" in value:
+                        messages = value.get("messages", [])
+                        for message in messages:
+                            # Store incoming message in database for tracking
+                            await db.whatsapp_messages.insert_one({
+                                "message_id": message.get("id"),
+                                "from": message.get("from"),
+                                "timestamp": message.get("timestamp"),
+                                "type": message.get("type"),
+                                "text": message.get("text", {}).get("body"),
+                                "received_at": datetime.now(timezone.utc).isoformat()
+                            })
+                            logging.info(f"Stored incoming WhatsApp message from {message.get('from')}")
+                    
+                    if "statuses" in value:
+                        statuses = value.get("statuses", [])
+                        for status in statuses:
+                            # Update post status based on delivery status
+                            message_id = status.get("id")
+                            status_type = status.get("status")  # sent, delivered, read, failed
+                            
+                            # Update any posts that match this message_id
+                            await db.posts.update_many(
+                                {"platform_message_id": message_id},
+                                {"$set": {
+                                    "delivery_status": status_type,
+                                    "status_updated_at": datetime.now(timezone.utc).isoformat()
+                                }}
+                            )
+                            logging.info(f"Updated WhatsApp message {message_id} status to {status_type}")
+        
+        # Return 200 OK to acknowledge receipt
+        return {"status": "success"}
+        
+    except Exception as e:
+        logging.error(f"WhatsApp webhook error: {str(e)}")
+        # Still return 200 to avoid Meta retrying
+        return {"status": "error", "message": str(e)}
+
 # ==================== OAUTH CALLBACKS ====================
 
 @api_router.get("/social/callback/instagram")
