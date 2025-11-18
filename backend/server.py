@@ -116,8 +116,10 @@ class SocialAccount(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     user_id: str
-    platform: str  # instagram, facebook, x, linkedin, tiktok, youtube
+    platform: str  # instagram, facebook, x, linkedin, tiktok, youtube, whatsapp
     account_name: str
+    account_handle: Optional[str] = None
+    profile_pic_url: Optional[str] = None
     is_connected: bool = False
     access_token: Optional[str] = None
     refresh_token: Optional[str] = None
