@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Backend API Testing for CreatorzAi TikTok OAuth Integration
+Backend API Testing for CreatorzAi - TikTok OAuth and WhatsApp Webhook Integration
 """
 
 import requests
