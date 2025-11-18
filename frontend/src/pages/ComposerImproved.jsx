@@ -102,6 +102,29 @@ const ComposerImproved = () => {
     if (postId) {
       loadPost(postId);
     }
+    
+    // Check for OAuth callback messages
+    const urlParams = new URLSearchParams(window.location.search);
+    const connected = urlParams.get('connected');
+    const error = urlParams.get('error');
+    
+    if (connected) {
+      toast.success(`${connected.charAt(0).toUpperCase() + connected.slice(1)} connected successfully! 🎉`);
+      // Clean URL
+      window.history.replaceState({}, '', '/composer');
+      loadConnectedAccounts(); // Reload to show new connection
+    }
+    
+    if (error) {
+      const errorMessages = {
+        'auth_failed': 'Authentication failed. Please try again.',
+        'no_pages': 'No Facebook Page found. Please create a Page first.',
+        'no_instagram': 'No Instagram Business Account linked to your Page.',
+        'oauth_failed': 'Connection failed. Please try again.'
+      };
+      toast.error(errorMessages[error] || 'Connection failed. Please try again.');
+      window.history.replaceState({}, '', '/composer');
+    }
   }, [user, postId, navigate]);
 
   const loadConnectedAccounts = async () => {
