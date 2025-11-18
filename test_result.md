@@ -146,8 +146,47 @@ test_plan:
   test_all: false
   test_priority: "high_first"
 
+  - task: "TikTok OAuth Integration"
+    implemented: true
+    working: "NA"  # Needs testing
+    file: "backend/server.py, backend/.env"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented TikTok OAuth endpoints (/api/auth/tiktok and /api/social/callback/tiktok). Added TikTok credentials to .env. Using TikTok v2 API with proper token exchange and user info retrieval. Backend restarted successfully."
+
+frontend:
+  - task: "YouTube OAuth UI Integration"
+    implemented: true
+    working: "NA"  # Needs testing
+    file: "frontend/src/components/PopupPermissionDialog.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Added YouTube platform configuration to PopupPermissionDialog with appropriate steps and messaging. YouTube is already in ComposerImproved platform list."
+
+  - task: "TikTok OAuth UI Integration"
+    implemented: true
+    working: "NA"  # Needs testing
+    file: "frontend/src/components/PopupPermissionDialog.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Added TikTok platform configuration to PopupPermissionDialog with appropriate steps and messaging. TikTok is already in ComposerImproved platform list."
+
 agent_communication:
   - agent: "main"
     message: "YouTube OAuth integration completed. Backend endpoints implemented with proper token exchange and channel info retrieval. Frontend PopupPermissionDialog updated. Ready for testing. Next: TikTok OAuth, then content posting/scheduling."
   - agent: "testing"
     message: "✅ YouTube OAuth Integration FULLY TESTED AND WORKING: All backend functionality verified through comprehensive testing. OAuth URL generation working perfectly with correct Google OAuth parameters, scopes (youtube.upload + youtube.readonly), and MongoDB state storage. Backend is production-ready. Frontend testing not performed as per instructions. Main agent can proceed with confidence to next tasks (TikTok OAuth, content posting/scheduling)."
+  - agent: "main"
+    message: "TikTok OAuth integration completed. Backend endpoints implemented using TikTok v2 API with proper authorization flow, token exchange, and user info retrieval. Frontend PopupPermissionDialog updated. Ready for testing. All three platform OAuth integrations (Twitter/X, YouTube, TikTok) are now complete."
