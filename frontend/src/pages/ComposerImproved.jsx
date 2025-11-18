@@ -191,24 +191,33 @@ const ComposerImproved = () => {
     }
 
     setGenerating(true);
-    toast.info('Analyzing image and generating viral captions...', { duration: 3000 });
+    setCaptionVariations([]); // Clear previous variations
+    
+    // Show progress toasts
+    const loadingToast = toast.loading('AI is crafting your viral captions...', { duration: Infinity });
     
     try {
       const response = await composerAPI.generateCaptions({
         post_id: currentPostId,
-        prompt: promptText || 'Create engaging social media captions based on the image',
+        prompt: promptText || 'Create engaging, viral-worthy social media captions',
         tone: tone,
         length: 'medium',
-        platforms: selectedPlatforms.length > 0 ? selectedPlatforms : ['instagram', 'facebook'],
+        platforms: selectedPlatforms.length > 0 ? selectedPlatforms : ['instagram', 'facebook', 'x'],
       });
       
-      setCaptionVariations(response.data.captions);
-      if (response.data.captions.length > 0) {
+      toast.dismiss(loadingToast);
+      
+      if (response.data.captions && response.data.captions.length > 0) {
+        setCaptionVariations(response.data.captions);
         setCaption(response.data.captions[0].caption_text);
+        toast.success(`✨ Generated ${response.data.captions.length} viral captions! Click to use any.`);
+      } else {
+        throw new Error('No captions received');
       }
-      toast.success('5 viral captions generated! 🚀');
     } catch (error) {
-      toast.error('Failed to generate captions. Please try again.');
+      toast.dismiss(loadingToast);
+      console.error('Caption generation error:', error);
+      toast.error('Failed to generate captions. Please try again or adjust your prompt.');
     } finally {
       setGenerating(false);
     }
