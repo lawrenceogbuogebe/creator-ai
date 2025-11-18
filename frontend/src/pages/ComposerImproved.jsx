@@ -266,6 +266,25 @@ const ComposerImproved = () => {
           setSelectedPlatforms([...selectedPlatforms, platformId]);
         } else {
           // Real OAuth - open in popup window
+          
+          // Show helpful message based on platform
+          let loginMessage = '';
+          if (platformId === 'instagram') {
+            loginMessage = 'Instagram uses Facebook login. You\'ll log in with Facebook to connect your Instagram Business account.';
+          } else if (platformId === 'facebook') {
+            loginMessage = 'You\'ll connect your Facebook Page to post content.';
+          }
+          
+          // Show popup permission notice
+          toast.info(
+            <div>
+              <p className="font-medium mb-1">Allow popups to continue</p>
+              <p className="text-xs opacity-90">{loginMessage}</p>
+              <p className="text-xs opacity-75 mt-1">If popup doesn't open, check your browser's popup settings</p>
+            </div>,
+            { duration: 5000 }
+          );
+          
           const oauthUrl = response.data.oauth_url;
           const popupWidth = 600;
           const popupHeight = 700;
