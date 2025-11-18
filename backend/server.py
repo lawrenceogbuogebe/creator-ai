@@ -230,37 +230,38 @@ async def generate_captions(request: CaptionGenerateRequest):
         if not post:
             raise HTTPException(status_code=404, detail="Post not found")
         
-        # Analyze image context if media exists
-        image_context = ""
-        if post.get('media_url') and post.get('media_type') == 'image':
-            # For now, use a generic context since Vision API requires special setup
-            # In production, you would use GPT-4o Vision with proper image handling
-            image_context = "Image uploaded by user. Analyze the visual content and create appropriate captions."
+        # Generate captions with better context
+        user_context = request.prompt if request.prompt else "Create engaging social media content"
+        platforms_text = ', '.join(request.platforms) if request.platforms else 'Instagram, Facebook, X'
         
-        # Generate captions with image context
-        caption_prompt = f"""Generate 5 viral, human-sounding social media captions for platforms: {', '.join(request.platforms)}.
+        caption_prompt = f"""You are a viral social media expert. Generate 5 unique, engaging, human-sounding captions.
 
-IMAGE CONTEXT: {image_context if image_context else 'No image provided'}
-USER CONTEXT: {request.prompt}
+USER REQUEST: {user_context}
+PLATFORMS: {platforms_text}
 TONE: {request.tone}
-LENGTH: {request.length}
 
-IMPORTANT RULES:
-- Sound natural and human, NOT AI-generated
-- Use minimal emojis (max 2-3 per caption, and only when natural)
-- Match the vibe of the image context (birthday, wedding, business, lifestyle, thirst trap, etc.)
-- Be engaging and viral-worthy
-- Include platform-specific best practices
-- Vary the style across all 5 captions
+RULES:
+✓ Sound completely human and natural (NOT robotic or AI-like)
+✓ Use 2-3 emojis MAX (only if they fit naturally)
+✓ Make each caption DIFFERENT in style and approach
+✓ Be creative, witty, and engaging
+✓ Include hooks that stop the scroll
+✓ Match the {request.tone} tone perfectly
 
-Return ONLY valid JSON array with this exact structure:
+Create 5 DISTINCT variations:
+1. Short & punchy (1-2 sentences)
+2. Storytelling style (3-4 sentences)
+3. Question-based hook
+4. Call-to-action focused
+5. Relatable/conversational
+
+Return ONLY this JSON format (no markdown, no code blocks):
 [
-  {{
-    "caption_text": "the actual caption text here",
-    "hashtags": ["hashtag1", "hashtag2", "hashtag3", "hashtag4", "hashtag5"],
-    "style": "description of this variation style",
-    "best_for": "which platforms this works best for"
-  }}
+  {{"caption_text": "First caption here", "hashtags": ["tag1", "tag2", "tag3", "tag4", "tag5"], "style": "Short & Punchy", "best_for": "Instagram, TikTok"}},
+  {{"caption_text": "Second caption here", "hashtags": ["tag1", "tag2", "tag3", "tag4", "tag5"], "style": "Storytelling", "best_for": "Facebook, LinkedIn"}},
+  {{"caption_text": "Third caption here", "hashtags": ["tag1", "tag2", "tag3", "tag4", "tag5"], "style": "Question Hook", "best_for": "X, Instagram"}},
+  {{"caption_text": "Fourth caption here", "hashtags": ["tag1", "tag2", "tag3", "tag4", "tag5"], "style": "Call-to-Action", "best_for": "All platforms"}},
+  {{"caption_text": "Fifth caption here", "hashtags": ["tag1", "tag2", "tag3", "tag4", "tag5"], "style": "Relatable", "best_for": "Instagram, TikTok"}}
 ]"""
         
         chat = LlmChat(
