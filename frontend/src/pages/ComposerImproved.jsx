@@ -436,6 +436,14 @@ const ComposerImproved = () => {
     <div className="min-h-screen bg-gradient-to-br from-white via-blue-50 to-purple-50">
       <Navbar />
       
+      {/* Popup Permission Dialog */}
+      <PopupPermissionDialog
+        platform={pendingPlatform}
+        show={showPopupDialog}
+        onProceed={handleProceedWithOAuth}
+        onCancel={handleCancelOAuth}
+      />
+      
       <div className="max-w-7xl mx-auto px-6 py-8">
         <div className="mb-6">
           <h1 className="text-4xl font-heading font-bold mb-2">Content Composer ✨</h1>
