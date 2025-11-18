@@ -40,6 +40,9 @@ const ComposerImproved = () => {
   const [copiedIndex, setCopiedIndex] = useState(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
+  const [showPopupDialog, setShowPopupDialog] = useState(false);
+  const [pendingPlatform, setPendingPlatform] = useState(null);
+  const [pendingOAuthUrl, setPendingOAuthUrl] = useState(null);
 
   const platformOptions = [
     { 
