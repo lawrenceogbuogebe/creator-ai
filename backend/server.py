@@ -688,6 +688,34 @@ async def get_oauth_url(platform: str, user_id: str):
             "oauth_url": oauth_url,
             "mock_mode": False
         }
+    elif platform == 'youtube':
+        # Real OAuth for YouTube
+        # Generate and store state
+        state = secrets.token_urlsafe(32)
+        
+        await db.oauth_state.insert_one({
+            "user_id": user_id,
+            "platform": "youtube",
+            "state": state,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+        
+        params = {
+            'client_id': os.environ.get('YOUTUBE_CLIENT_ID'),
+            'redirect_uri': f"{os.environ.get('OAUTH_REDIRECT_BASE_URL')}/api/social/callback/youtube",
+            'response_type': 'code',
+            'scope': 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly',
+            'access_type': 'offline',
+            'state': state,
+            'prompt': 'consent'
+        }
+        
+        oauth_url = f"https://accounts.google.com/o/oauth2/v2/auth?{urlencode(params)}"
+        return {
+            "platform": platform,
+            "oauth_url": oauth_url,
+            "mock_mode": False
+        }
     else:
         # Mock mode for other platforms
         oauth_urls = {
