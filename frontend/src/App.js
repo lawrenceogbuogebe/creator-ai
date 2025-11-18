@@ -6,7 +6,7 @@ import '@/App.css';
 import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import Dashboard from './pages/Dashboard';
-import Composer from './pages/Composer';
+import ComposerImproved from './pages/ComposerImproved';
 import Calendar from './pages/Calendar';
 import Analytics from './pages/Analytics';
 import BrandKitPage from './pages/BrandKitPage';
