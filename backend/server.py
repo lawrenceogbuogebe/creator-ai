@@ -599,25 +599,40 @@ async def get_social_accounts(user_id: str):
 async def get_oauth_url(platform: str, user_id: str):
     """
     Returns OAuth URL for platform connection
-    In production, this would return actual OAuth URLs with client IDs
     """
-    oauth_urls = {
-        "instagram": "https://api.instagram.com/oauth/authorize",
-        "facebook": "https://www.facebook.com/v18.0/dialog/oauth",
-        "x": "https://twitter.com/i/oauth2/authorize",
-        "linkedin": "https://www.linkedin.com/oauth/v2/authorization",
-        "youtube": "https://accounts.google.com/o/oauth2/v2/auth",
-        "tiktok": "https://www.tiktok.com/auth/authorize",
-        "whatsapp": "https://www.whatsapp.com/oauth/authorize"
-    }
+    from urllib.parse import urlencode
     
-    # For MVP, return a mock URL with instructions
-    return {
-        "platform": platform,
-        "oauth_url": oauth_urls.get(platform, "#"),
-        "instructions": f"Connect your {platform.title()} account. In production, this will redirect to {platform} OAuth.",
-        "mock_mode": True
-    }
+    if platform in ['instagram', 'facebook']:
+        # Real OAuth for Instagram/Facebook
+        params = {
+            'client_id': os.environ.get('FACEBOOK_APP_ID'),
+            'redirect_uri': f"{os.environ.get('OAUTH_REDIRECT_BASE_URL')}/api/social/callback/{platform}",
+            'scope': 'instagram_basic,instagram_content_publish,pages_show_list,pages_read_engagement,pages_manage_posts' if platform == 'instagram' else 'pages_manage_posts,pages_read_engagement',
+            'response_type': 'code',
+            'state': user_id
+        }
+        oauth_url = f"https://www.facebook.com/v18.0/dialog/oauth?{urlencode(params)}"
+        return {
+            "platform": platform,
+            "oauth_url": oauth_url,
+            "mock_mode": False
+        }
+    else:
+        # Mock mode for other platforms
+        oauth_urls = {
+            "x": "https://twitter.com/i/oauth2/authorize",
+            "linkedin": "https://www.linkedin.com/oauth/v2/authorization",
+            "youtube": "https://accounts.google.com/o/oauth2/v2/auth",
+            "tiktok": "https://www.tiktok.com/auth/authorize",
+            "whatsapp": "https://www.whatsapp.com/oauth/authorize"
+        }
+        
+        return {
+            "platform": platform,
+            "oauth_url": oauth_urls.get(platform, "#"),
+            "instructions": f"Connect your {platform.title()} account. OAuth not yet configured.",
+            "mock_mode": True
+        }
 
 @api_router.post("/social/connect")
 async def connect_platform(user_id: str = Body(...), platform: str = Body(...)):
