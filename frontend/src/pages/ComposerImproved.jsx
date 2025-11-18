@@ -135,23 +135,26 @@ const ComposerImproved = () => {
 
     setIsUploading(true);
     setUploadProgress(0);
-    toast.info('Uploading media...', { duration: 2000 });
     
     try {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('user_id', user.id);
       
-      // Simulate progress
+      // Realistic progress simulation
       const progressInterval = setInterval(() => {
         setUploadProgress(prev => {
-          if (prev >= 90) {
+          if (prev >= 95) {
             clearInterval(progressInterval);
-            return 90;
+            return 95;
           }
-          return prev + 10;
+          // Faster at start, slower towards end (realistic upload behavior)
+          if (prev < 30) return prev + 15;
+          if (prev < 60) return prev + 10;
+          if (prev < 80) return prev + 5;
+          return prev + 3;
         });
-      }, 200);
+      }, 150);
       
       const response = await composerAPI.upload(formData);
       
@@ -160,16 +163,22 @@ const ComposerImproved = () => {
       
       setCurrentPostId(response.data.post_id);
       setMediaPreview(response.data.media_url);
-      toast.success('Media uploaded! Ready for AI analysis ✨');
+      
+      // Show success briefly
+      setTimeout(() => {
+        toast.success('Media uploaded! Ready for AI analysis ✨');
+      }, 300);
+      
     } catch (error) {
       toast.error('Failed to upload media');
       setMediaPreview(null);
       setMediaFile(null);
+      setUploadProgress(0);
     } finally {
       setTimeout(() => {
         setIsUploading(false);
         setUploadProgress(0);
-      }, 500);
+      }, 800);
     }
   };
 
