@@ -17,12 +17,12 @@ load_dotenv('/app/frontend/.env')
 BACKEND_URL = os.environ.get('REACT_APP_BACKEND_URL', 'http://localhost:8001')
 API_BASE = f"{BACKEND_URL}/api"
 
-def test_youtube_oauth_url():
-    """Test YouTube OAuth URL generation endpoint"""
-    print("🧪 Testing YouTube OAuth URL Generation...")
+def test_tiktok_oauth_url():
+    """Test TikTok OAuth URL generation endpoint"""
+    print("🧪 Testing TikTok OAuth URL Generation...")
     
-    test_user_id = "test-user-123"
-    url = f"{API_BASE}/social/oauth-url/youtube"
+    test_user_id = "test-user-456"
+    url = f"{API_BASE}/social/oauth-url/tiktok"
     params = {"user_id": test_user_id}
     
     try:
@@ -44,8 +44,8 @@ def test_youtube_oauth_url():
                 return False
             
             # Verify platform
-            if data['platform'] != 'youtube':
-                print(f"❌ Expected platform 'youtube', got '{data['platform']}'")
+            if data['platform'] != 'tiktok':
+                print(f"❌ Expected platform 'tiktok', got '{data['platform']}'")
                 return False
             
             # Verify mock_mode is false (real OAuth)
@@ -61,10 +61,17 @@ def test_youtube_oauth_url():
             print(f"🔍 Analyzing OAuth URL: {oauth_url}")
             print(f"🔍 Parsed query parameters: {json.dumps(query_params, indent=2)}")
             
-            # Check required OAuth parameters
+            # Check TikTok v2 API endpoint
+            if not oauth_url.startswith('https://www.tiktok.com/v2/auth/authorize/'):
+                print(f"❌ Expected TikTok v2 OAuth endpoint, got: {parsed_url.scheme}://{parsed_url.netloc}{parsed_url.path}")
+                return False
+            else:
+                print("✅ Using correct TikTok v2 OAuth endpoint")
+            
+            # Check required OAuth parameters for TikTok
             required_oauth_params = [
-                'client_id', 'redirect_uri', 'response_type', 
-                'scope', 'access_type', 'state', 'prompt'
+                'client_key', 'redirect_uri', 'response_type', 
+                'scope', 'state'
             ]
             
             missing_oauth_params = []
@@ -79,16 +86,16 @@ def test_youtube_oauth_url():
             # Verify specific parameter values
             checks = []
             
-            # Check client_id matches environment
-            expected_client_id = os.environ.get('YOUTUBE_CLIENT_ID')
-            actual_client_id = query_params.get('client_id', [None])[0]
-            if actual_client_id == expected_client_id:
-                checks.append("✅ client_id matches environment variable")
+            # Check client_key matches environment (TikTok uses client_key instead of client_id)
+            expected_client_key = os.environ.get('TIKTOK_CLIENT_KEY')
+            actual_client_key = query_params.get('client_key', [None])[0]
+            if actual_client_key == expected_client_key:
+                checks.append("✅ client_key matches environment variable")
             else:
-                checks.append(f"❌ client_id mismatch. Expected: {expected_client_id}, Got: {actual_client_id}")
+                checks.append(f"❌ client_key mismatch. Expected: {expected_client_key}, Got: {actual_client_key}")
             
             # Check redirect_uri
-            expected_redirect = f"{os.environ.get('OAUTH_REDIRECT_BASE_URL')}/api/social/callback/youtube"
+            expected_redirect = f"{os.environ.get('OAUTH_REDIRECT_BASE_URL')}/api/social/callback/tiktok"
             actual_redirect = query_params.get('redirect_uri', [None])[0]
             if actual_redirect == expected_redirect:
                 checks.append("✅ redirect_uri is correct")
@@ -103,24 +110,18 @@ def test_youtube_oauth_url():
             
             # Check scopes
             actual_scope = query_params.get('scope', [None])[0]
-            required_scopes = ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.readonly']
+            required_scopes = ['user.info.basic', 'video.upload']
             if actual_scope and all(scope in actual_scope for scope in required_scopes):
-                checks.append("✅ Required YouTube scopes present")
+                checks.append("✅ Required TikTok scopes present (user.info.basic, video.upload)")
             else:
                 checks.append(f"❌ Missing required scopes. Expected: {required_scopes}, Got: {actual_scope}")
             
-            # Check access_type
-            if query_params.get('access_type', [None])[0] == 'offline':
-                checks.append("✅ access_type is 'offline' for refresh token")
-            else:
-                checks.append(f"❌ access_type should be 'offline', got: {query_params.get('access_type', [None])[0]}")
-            
-            # Check state is present
+            # Check state is present and unique
             state_value = query_params.get('state', [None])[0]
-            if state_value:
-                checks.append(f"✅ state parameter present: {state_value}")
+            if state_value and len(state_value) > 10:  # Should be a secure random string
+                checks.append(f"✅ state parameter present and secure: {state_value[:10]}...")
             else:
-                checks.append("❌ state parameter missing")
+                checks.append("❌ state parameter missing or too short")
             
             # Print all checks
             for check in checks:
@@ -129,10 +130,10 @@ def test_youtube_oauth_url():
             # Check if all checks passed
             failed_checks = [check for check in checks if check.startswith("❌")]
             if failed_checks:
-                print(f"\n❌ YouTube OAuth URL test FAILED with {len(failed_checks)} issues")
+                print(f"\n❌ TikTok OAuth URL test FAILED with {len(failed_checks)} issues")
                 return False
             else:
-                print(f"\n✅ YouTube OAuth URL test PASSED - All parameters correct")
+                print(f"\n✅ TikTok OAuth URL test PASSED - All parameters correct")
                 return True
                 
         else:
