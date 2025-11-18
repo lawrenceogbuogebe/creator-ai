@@ -948,7 +948,66 @@ async def facebook_oauth_callback(code: str, state: str):
             
             await db.social_accounts.insert_one(doc)
         
-        return RedirectResponse(url=f"{os.environ.get('FRONTEND_URL')}/composer?connected=facebook")
+        # Return HTML that closes popup and notifies parent
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Facebook Connected</title>
+            <style>
+                body {{
+                    font-family: 'Inter', sans-serif;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    height: 100vh;
+                    margin: 0;
+                    background: linear-gradient(135deg, #1877F2 0%, #0A66C2 100%);
+                    color: white;
+                }}
+                .container {{
+                    text-align: center;
+                    padding: 40px;
+                    background: rgba(255, 255, 255, 0.1);
+                    backdrop-filter: blur(10px);
+                    border-radius: 20px;
+                    border: 1px solid rgba(255, 255, 255, 0.2);
+                }}
+                .success-icon {{
+                    font-size: 60px;
+                    margin-bottom: 20px;
+                }}
+                h1 {{
+                    font-size: 24px;
+                    margin-bottom: 10px;
+                }}
+                p {{
+                    font-size: 14px;
+                    opacity: 0.9;
+                }}
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="success-icon">✅</div>
+                <h1>Facebook Connected!</h1>
+                <p>This window will close automatically...</p>
+            </div>
+            <script>
+                // Send message to parent window
+                if (window.opener) {{
+                    window.opener.postMessage({{
+                        type: 'oauth-success',
+                        platform: 'facebook',
+                        pageName: '{page['name']}'
+                    }}, '*');
+                    setTimeout(() => window.close(), 1500);
+                }}
+            </script>
+        </body>
+        </html>
+        """
+        return HTMLResponse(content=html_content)
         
     except Exception as e:
         logging.error(f"Facebook OAuth error: {str(e)}")
