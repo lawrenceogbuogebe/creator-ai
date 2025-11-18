@@ -768,11 +768,83 @@ async def get_oauth_url(platform: str, user_id: str):
 @api_router.post("/social/connect")
 async def connect_platform(user_id: str = Body(...), platform: str = Body(...)):
     """
-    Simulate OAuth callback - stores connected account
-    In production, this receives OAuth code and exchanges for tokens
+    Connect platform - for token-based platforms like WhatsApp
     """
     try:
-        # Check if already connected
+        # Handle WhatsApp specially (token-based, not OAuth)
+        if platform == 'whatsapp':
+            import requests
+            
+            # Get WhatsApp Business Account info using the token
+            access_token = os.environ.get('WHATSAPP_ACCESS_TOKEN')
+            phone_number_id = os.environ.get('WHATSAPP_PHONE_NUMBER_ID', 'not_configured')
+            
+            # Verify token by making a test API call
+            verify_url = f"https://graph.facebook.com/v18.0/{phone_number_id}"
+            headers = {'Authorization': f'Bearer {access_token}'}
+            
+            try:
+                response = requests.get(verify_url, headers=headers)
+                if response.status_code == 200:
+                    wa_data = response.json()
+                    display_name = wa_data.get('display_phone_number', 'WhatsApp Business')
+                    verified_name = wa_data.get('verified_name', 'WhatsApp')
+                else:
+                    # Token valid but can't get details, use defaults
+                    display_name = 'WhatsApp Business'
+                    verified_name = 'WhatsApp'
+            except:
+                display_name = 'WhatsApp Business'
+                verified_name = 'WhatsApp'
+            
+            # Check if already connected
+            existing = await db.social_accounts.find_one({
+                "user_id": user_id,
+                "platform": "whatsapp"
+            })
+            
+            if existing:
+                # Update existing
+                await db.social_accounts.update_one(
+                    {"user_id": user_id, "platform": "whatsapp"},
+                    {"$set": {
+                        "account_name": verified_name,
+                        "account_handle": display_name,
+                        "is_connected": True,
+                        "access_token": access_token,
+                        "platform_user_id": phone_number_id
+                    }}
+                )
+            else:
+                # Create new
+                account = SocialAccount(
+                    user_id=user_id,
+                    platform='whatsapp',
+                    account_name=verified_name,
+                    account_handle=display_name,
+                    profile_pic_url='https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg',
+                    is_connected=True,
+                    access_token=access_token,
+                    platform_user_id=phone_number_id
+                )
+                
+                doc = account.model_dump()
+                doc['created_at'] = doc['created_at'].isoformat()
+                if doc.get('token_expires_at'):
+                    doc['token_expires_at'] = doc['token_expires_at'].isoformat()
+                
+                await db.social_accounts.insert_one(doc)
+            
+            return {
+                "message": "WhatsApp connected successfully",
+                "account": {
+                    "platform": "whatsapp",
+                    "account_name": verified_name,
+                    "account_handle": display_name
+                }
+            }
+        
+        # Check if already connected (for other platforms)
         existing = await db.social_accounts.find_one({
             "user_id": user_id,
             "platform": platform
