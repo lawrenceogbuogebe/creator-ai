@@ -55,6 +55,15 @@ const PopupPermissionDialog = ({ platform, onProceed, onCancel, show }) => {
         'Authorize CreatorzAi',
         'Grant video upload permissions',
       ]
+    },
+    whatsapp: {
+      title: 'Connect WhatsApp',
+      message: 'Connect your WhatsApp Business account to share status updates.',
+      steps: [
+        'WhatsApp Business API is configured',
+        'Your account will be connected instantly',
+        'No additional authorization needed',
+      ]
     }
   };
 
