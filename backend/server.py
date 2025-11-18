@@ -636,6 +636,71 @@ async def get_social_accounts(user_id: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+
+# Helper function for social authentication
+async def create_or_login_social_user(platform: str, platform_user_id: str, email: str, name: str, profile_pic: str = None):
+    """
+    Create new user or login existing user via social authentication
+    Returns user object
+    """
+    # Check if user exists with this social platform ID
+    existing_user = await db.users.find_one({
+        f"social_accounts.{platform}": platform_user_id
+    }, {"_id": 0})
+    
+    if existing_user:
+        # User exists, return user data
+        return {
+            "id": existing_user['id'],
+            "email": existing_user.get('email', email),
+            "name": existing_user['name'],
+            "subscription_tier": existing_user.get('subscription_tier', 'free'),
+            "social_login": True,
+            "platform": platform
+        }
+    
+    # Check if user exists with this email
+    existing_email_user = await db.users.find_one({"email": email}, {"_id": 0})
+    
+    if existing_email_user:
+        # User exists with email, link social account
+        user_id = existing_email_user['id']
+        await db.users.update_one(
+            {"id": user_id},
+            {"$set": {f"social_accounts.{platform}": platform_user_id}}
+        )
+        return {
+            "id": user_id,
+            "email": existing_email_user['email'],
+            "name": existing_email_user['name'],
+            "subscription_tier": existing_email_user.get('subscription_tier', 'free'),
+            "social_login": True,
+            "platform": platform
+        }
+    
+    # Create new user
+    new_user = User(
+        email=email,
+        name=name,
+        password=f"social_{platform}_{secrets.token_urlsafe(16)}",  # Random password for social users
+        subscription_tier="free"
+    )
+    
+    user_doc = new_user.model_dump()
+    user_doc['created_at'] = user_doc['created_at'].isoformat()
+    user_doc[f'social_accounts'] = {platform: platform_user_id}
+    
+    await db.users.insert_one(user_doc)
+    
+    return {
+        "id": new_user.id,
+        "email": new_user.email,
+        "name": new_user.name,
+        "subscription_tier": new_user.subscription_tier,
+        "social_login": True,
+        "platform": platform
+    }
+
 @api_router.get("/social/oauth-url/{platform}")
 async def get_oauth_url(platform: str, user_id: str):
     """
