@@ -514,7 +514,22 @@ const ComposerImproved = () => {
           {/* Right Column */}
           <div className="space-y-6">
             {/* Caption Editor */}
-            <Card className="p-6 glass border-white/40">
+            <Card className="p-6 glass border-white/40 relative">
+              {generating && (
+                <div className="absolute inset-0 bg-gradient-to-br from-[#6365F1]/5 to-[#8B5CF6]/5 backdrop-blur-sm rounded-xl flex items-center justify-center z-10">
+                  <div className="text-center p-6">
+                    <div className="relative">
+                      <Sparkles className="w-16 h-16 text-[#6365F1] mx-auto mb-4 animate-pulse" />
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <Loader2 className="w-8 h-8 animate-spin text-[#8B5CF6]" />
+                      </div>
+                    </div>
+                    <p className="text-lg font-semibold text-gray-800 mb-2">Crafting viral captions...</p>
+                    <p className="text-sm text-gray-600">AI is analyzing your content</p>
+                  </div>
+                </div>
+              )}
+              
               <h2 className="text-xl font-heading font-semibold mb-4">3. Edit Caption</h2>
               
               <Textarea
