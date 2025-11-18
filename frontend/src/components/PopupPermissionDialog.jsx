@@ -25,6 +25,16 @@ const PopupPermissionDialog = ({ platform, onProceed, onCancel, show }) => {
         'Select the Page you want to connect',
         'Grant posting permissions',
       ]
+    },
+    x: {
+      title: 'Connect X (Twitter)',
+      message: 'Connect your X account to post tweets and threads.',
+      steps: [
+        'Allow popups when prompted',
+        'Sign in to your X account',
+        'Authorize CreatorzAi',
+        'Grant posting permissions',
+      ]
     }
   };
 
