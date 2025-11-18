@@ -1188,6 +1188,217 @@ async def facebook_oauth_callback(code: str, state: str):
         """
         return HTMLResponse(content=html_content)
 
+@api_router.get("/social/callback/x")
+async def x_oauth_callback(code: str, state: str):
+    """Handle X (Twitter) OAuth callback"""
+    import requests
+    import base64
+    from fastapi.responses import RedirectResponse
+    
+    user_id = state
+    
+    try:
+        # Get code_verifier
+        oauth_state = await db.oauth_state.find_one({
+            "user_id": user_id,
+            "platform": "x"
+        })
+        
+        if not oauth_state:
+            html_content = """
+            <!DOCTYPE html>
+            <html>
+            <head><title>Error</title></head>
+            <body>
+                <script>
+                    if (window.opener) {
+                        window.opener.postMessage({type: 'oauth-error', platform: 'x', error: 'oauth_state_not_found'}, '*');
+                        setTimeout(() => window.close(), 2000);
+                    }
+                </script>
+                <p style="text-align: center; font-family: Arial;">OAuth state not found.<br>This window will close...</p>
+            </body>
+            </html>
+            """
+            return HTMLResponse(content=html_content)
+        
+        code_verifier = oauth_state['code_verifier']
+        
+        # Exchange code for token
+        token_url = "https://api.twitter.com/2/oauth2/token"
+        
+        # Create basic auth header
+        credentials = f"{os.environ.get('TWITTER_CLIENT_ID')}:{os.environ.get('TWITTER_CLIENT_SECRET')}"
+        b64_credentials = base64.b64encode(credentials.encode()).decode()
+        
+        headers = {
+            'Authorization': f'Basic {b64_credentials}',
+            'Content-Type': 'application/x-www-form-urlencoded'
+        }
+        
+        data = {
+            'code': code,
+            'grant_type': 'authorization_code',
+            'redirect_uri': f"{os.environ.get('OAUTH_REDIRECT_BASE_URL')}/api/social/callback/x",
+            'code_verifier': code_verifier
+        }
+        
+        response = requests.post(token_url, headers=headers, data=data)
+        token_data = response.json()
+        
+        if 'access_token' not in token_data:
+            logging.error(f"Failed to get X access token: {token_data}")
+            html_content = """
+            <!DOCTYPE html>
+            <html>
+            <head><title>Error</title></head>
+            <body>
+                <script>
+                    if (window.opener) {
+                        window.opener.postMessage({type: 'oauth-error', platform: 'x', error: 'auth_failed'}, '*');
+                        setTimeout(() => window.close(), 1500);
+                    }
+                </script>
+                <p style="text-align: center; font-family: Arial;">Authentication failed.<br>This window will close...</p>
+            </body>
+            </html>
+            """
+            return HTMLResponse(content=html_content)
+        
+        access_token = token_data['access_token']
+        refresh_token = token_data.get('refresh_token')
+        
+        # Get user info
+        me_response = requests.get(
+            "https://api.twitter.com/2/users/me",
+            headers={'Authorization': f'Bearer {access_token}'},
+            params={'user.fields': 'profile_image_url,username'}
+        )
+        user_data = me_response.json()['data']
+        
+        # Check if account already exists
+        existing = await db.social_accounts.find_one({
+            "user_id": user_id,
+            "platform": "x"
+        })
+        
+        if existing:
+            # Update existing
+            await db.social_accounts.update_one(
+                {"user_id": user_id, "platform": "x"},
+                {"$set": {
+                    "account_name": user_data['username'],
+                    "account_handle": f"@{user_data['username']}",
+                    "profile_pic_url": user_data.get('profile_image_url'),
+                    "is_connected": True,
+                    "access_token": access_token,
+                    "refresh_token": refresh_token,
+                    "token_expires_at": (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat()
+                }}
+            )
+        else:
+            # Create new
+            account = SocialAccount(
+                user_id=user_id,
+                platform='x',
+                account_name=user_data['username'],
+                account_handle=f"@{user_data['username']}",
+                profile_pic_url=user_data.get('profile_image_url'),
+                is_connected=True,
+                access_token=access_token,
+                refresh_token=refresh_token,
+                token_expires_at=datetime.now(timezone.utc) + timedelta(hours=2)
+            )
+            
+            doc = account.model_dump()
+            doc['created_at'] = doc['created_at'].isoformat()
+            doc['token_expires_at'] = doc['token_expires_at'].isoformat()
+            
+            await db.social_accounts.insert_one(doc)
+        
+        # Clean up oauth_state
+        await db.oauth_state.delete_one({"user_id": user_id, "platform": "x"})
+        
+        # Return HTML that closes popup and notifies parent
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>X Connected</title>
+            <style>
+                body {{
+                    font-family: 'Inter', sans-serif;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    height: 100vh;
+                    margin: 0;
+                    background: linear-gradient(135deg, #000000 0%, #14171A 100%);
+                    color: white;
+                }}
+                .container {{
+                    text-align: center;
+                    padding: 40px;
+                    background: rgba(255, 255, 255, 0.1);
+                    backdrop-filter: blur(10px);
+                    border-radius: 20px;
+                    border: 1px solid rgba(255, 255, 255, 0.2);
+                }}
+                .success-icon {{
+                    font-size: 60px;
+                    margin-bottom: 20px;
+                }}
+                h1 {{
+                    font-size: 24px;
+                    margin-bottom: 10px;
+                }}
+                p {{
+                    font-size: 14px;
+                    opacity: 0.9;
+                }}
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="success-icon">✅</div>
+                <h1>X Connected!</h1>
+                <p>This window will close automatically...</p>
+            </div>
+            <script>
+                // Send message to parent window
+                if (window.opener) {{
+                    window.opener.postMessage({{
+                        type: 'oauth-success',
+                        platform: 'x',
+                        username: '{user_data['username']}'
+                    }}, '*');
+                    setTimeout(() => window.close(), 1500);
+                }}
+            </script>
+        </body>
+        </html>
+        """
+        return HTMLResponse(content=html_content)
+        
+    except Exception as e:
+        logging.error(f"X OAuth error: {str(e)}")
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head><title>Error</title></head>
+        <body>
+            <script>
+                if (window.opener) {{
+                    window.opener.postMessage({{type: 'oauth-error', platform: 'x', error: 'oauth_failed'}}, '*');
+                    setTimeout(() => window.close(), 2000);
+                }}
+            </script>
+            <p style="text-align: center; font-family: Arial;">Connection failed: {str(e)}<br>This window will close...</p>
+        </body>
+        </html>
+        """
+        return HTMLResponse(content=html_content)
+
 # ==================== TEAM ====================
 
 @api_router.post("/team/invite")
