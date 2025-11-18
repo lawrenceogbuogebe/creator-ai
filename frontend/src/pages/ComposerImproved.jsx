@@ -269,67 +269,11 @@ const ComposerImproved = () => {
           await loadConnectedAccounts();
           setSelectedPlatforms([...selectedPlatforms, platformId]);
         } else {
-          // Real OAuth - open in popup window
-          
-          // Show helpful message based on platform
-          let loginMessage = '';
-          if (platformId === 'instagram') {
-            loginMessage = 'Instagram uses Facebook login. You\'ll log in with Facebook to connect your Instagram Business account.';
-          } else if (platformId === 'facebook') {
-            loginMessage = 'You\'ll connect your Facebook Page to post content.';
-          }
-          
-          // Show popup permission notice
-          toast.info(
-            <div>
-              <p className="font-medium mb-1">Allow popups to continue</p>
-              <p className="text-xs opacity-90">{loginMessage}</p>
-              <p className="text-xs opacity-75 mt-1">If popup doesn't open, check your browser's popup settings</p>
-            </div>,
-            { duration: 5000 }
-          );
-          
+          // Real OAuth - show permission dialog first
           const oauthUrl = response.data.oauth_url;
-          const popupWidth = 600;
-          const popupHeight = 700;
-          const left = window.screen.width / 2 - popupWidth / 2;
-          const top = window.screen.height / 2 - popupHeight / 2;
-          
-          toast.info(`Opening ${platformId} login...`);
-          
-          const popup = window.open(
-            oauthUrl,
-            'oauth-popup',
-            `width=${popupWidth},height=${popupHeight},left=${left},top=${top},toolbar=no,menubar=no,scrollbars=yes`
-          );
-          
-          // Listen for messages from popup
-          const messageHandler = async (event) => {
-            // Security: validate origin in production
-            if (event.data.type === 'oauth-success' && event.data.platform === platformId) {
-              toast.success(`${platformId.charAt(0).toUpperCase() + platformId.slice(1)} connected successfully! 🎉`);
-              await loadConnectedAccounts();
-              setSelectedPlatforms([...selectedPlatforms, platformId]);
-              window.removeEventListener('message', messageHandler);
-            } else if (event.data.type === 'oauth-error' && event.data.platform === platformId) {
-              const errorMessages = {
-                'auth_failed': 'Authentication failed. Please try again.',
-                'no_pages': 'No Facebook Page found. Please create a Page first.',
-                'no_instagram': 'No Instagram Business Account linked. Please link your Instagram to your Facebook Page.',
-                'oauth_failed': 'Connection failed. Please try again.'
-              };
-              toast.error(errorMessages[event.data.error] || 'Connection failed');
-              window.removeEventListener('message', messageHandler);
-            }
-          };
-          
-          window.addEventListener('message', messageHandler);
-          
-          // Check if popup was blocked
-          if (!popup || popup.closed) {
-            toast.error('Popup blocked. Please allow popups for this site.');
-            window.removeEventListener('message', messageHandler);
-          }
+          setPendingPlatform(platformId);
+          setPendingOAuthUrl(oauthUrl);
+          setShowPopupDialog(true);
         }
       } catch (error) {
         toast.error(`Failed to connect ${platformId}`);
