@@ -751,7 +751,22 @@ async def instagram_oauth_callback(code: str, state: str):
         pages = pages_response.json().get('data', [])
         
         if not pages:
-            return RedirectResponse(url=f"{os.environ.get('FRONTEND_URL')}/composer?error=no_pages")
+            html_content = """
+            <!DOCTYPE html>
+            <html>
+            <head><title>Error</title></head>
+            <body>
+                <script>
+                    if (window.opener) {
+                        window.opener.postMessage({type: 'oauth-error', platform: 'instagram', error: 'no_pages'}, '*');
+                        setTimeout(() => window.close(), 2000);
+                    }
+                </script>
+                <p style="text-align: center; font-family: Arial;">No Facebook Page found. Please create a Page first.<br>This window will close...</p>
+            </body>
+            </html>
+            """
+            return HTMLResponse(content=html_content)
         
         # Get first page (or you can let user select later)
         page = pages[0]
