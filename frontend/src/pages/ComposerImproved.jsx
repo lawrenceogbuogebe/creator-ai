@@ -271,6 +271,13 @@ const ComposerImproved = () => {
           toast.success(`${platformId} connected!`);
           await loadConnectedAccounts();
           setSelectedPlatforms([...selectedPlatforms, platformId]);
+        } else if (response.data.direct_connect) {
+          // Direct connect (like WhatsApp) - no OAuth popup needed
+          toast.info(`Connecting to ${platformId}...`);
+          const connectResponse = await socialAPI.connect(user.id, platformId);
+          toast.success(`${platformId} connected!`);
+          await loadConnectedAccounts();
+          setSelectedPlatforms([...selectedPlatforms, platformId]);
         } else {
           // Real OAuth - show permission dialog first
           const oauthUrl = response.data.oauth_url;
