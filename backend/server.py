@@ -724,7 +724,22 @@ async def instagram_oauth_callback(code: str, state: str):
         
         if 'access_token' not in data:
             logging.error(f"Failed to get access token: {data}")
-            return RedirectResponse(url=f"{os.environ.get('FRONTEND_URL')}/composer?error=auth_failed")
+            html_content = """
+            <!DOCTYPE html>
+            <html>
+            <head><title>Error</title></head>
+            <body>
+                <script>
+                    if (window.opener) {
+                        window.opener.postMessage({type: 'oauth-error', platform: 'instagram', error: 'auth_failed'}, '*');
+                        setTimeout(() => window.close(), 1500);
+                    }
+                </script>
+                <p>Authentication failed. This window will close...</p>
+            </body>
+            </html>
+            """
+            return HTMLResponse(content=html_content)
         
         access_token = data['access_token']
         
