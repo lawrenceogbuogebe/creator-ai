@@ -30,6 +30,8 @@ function App() {
           <Route path="/brandkit" element={<BrandKitPage />} />
           <Route path="/team" element={<TeamPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/terms" element={<TermsOfService />} />
+          <Route path="/privacy" element={<PrivacyPolicy />} />
         </Routes>
       </BrowserRouter>
       <Toaster position="top-right" richColors />
