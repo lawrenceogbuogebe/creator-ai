@@ -86,6 +86,60 @@ const AuthPage = () => {
     }
   };
 
+  const handleSocialLogin = async (platformId) => {
+    setSocialLoading(platformId);
+    
+    try {
+      // Get OAuth URL with content posting scopes
+      const response = await socialAPI.getOAuthUrl(platformId, 'temp_user_id');
+      const oauthUrl = response.data.oauth_url;
+      
+      // Open OAuth popup
+      const popupWidth = 600;
+      const popupHeight = 700;
+      const left = window.screen.width / 2 - popupWidth / 2;
+      const top = window.screen.height / 2 - popupHeight / 2;
+      
+      toast.info(`Opening ${platformId} authentication...`);
+      
+      const popup = window.open(
+        oauthUrl,
+        'social-auth-popup',
+        `width=${popupWidth},height=${popupHeight},left=${left},top=${top},toolbar=no,menubar=no,scrollbars=yes`
+      );
+      
+      // Listen for OAuth completion
+      const messageHandler = (event) => {
+        if (event.data.type === 'oauth-auth-success' && event.data.platform === platformId) {
+          // User authenticated via social platform
+          setUser(event.data.user);
+          toast.success(`Welcome! Logged in via ${platformId}!`);
+          navigate('/dashboard');
+          window.removeEventListener('message', messageHandler);
+          setSocialLoading(null);
+        } else if (event.data.type === 'oauth-error' && event.data.platform === platformId) {
+          toast.error(`${platformId} login failed. Please try again.`);
+          window.removeEventListener('message', messageHandler);
+          setSocialLoading(null);
+        }
+      };
+      
+      window.addEventListener('message', messageHandler);
+      
+      // Check if popup was blocked
+      if (!popup || popup.closed) {
+        toast.error('Popup blocked! Please allow popups for this site and try again.');
+        window.removeEventListener('message', messageHandler);
+        setSocialLoading(null);
+      }
+      
+    } catch (error) {
+      console.error(`${platformId} login error:`, error);
+      toast.error(`Failed to connect ${platformId}`);
+      setSocialLoading(null);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-blue-50 to-purple-50 flex items-center justify-center p-6">
       <Card className="w-full max-w-md p-8 glass border-white/40 shadow-2xl">
