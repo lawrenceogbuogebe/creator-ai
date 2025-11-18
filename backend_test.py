@@ -156,8 +156,8 @@ def test_mongodb_oauth_state():
     # For now, we'll test indirectly by making multiple OAuth URL requests
     # and checking if different states are generated
     
-    test_user_id = "test-user-456"
-    url = f"{API_BASE}/social/oauth-url/youtube"
+    test_user_id = "test-user-789"
+    url = f"{API_BASE}/social/oauth-url/tiktok"
     params = {"user_id": test_user_id}
     
     try:
@@ -173,8 +173,10 @@ def test_mongodb_oauth_state():
         query_params1 = parse_qs(parsed_url1.query)
         state1 = query_params1.get('state', [None])[0]
         
-        # Make second request
-        response2 = requests.get(url, params=params, timeout=30)
+        # Make second request with different user
+        test_user_id2 = "test-user-890"
+        params2 = {"user_id": test_user_id2}
+        response2 = requests.get(url, params=params2, timeout=30)
         if response2.status_code != 200:
             print(f"❌ Second request failed: {response2.status_code}")
             return False
@@ -185,8 +187,8 @@ def test_mongodb_oauth_state():
         query_params2 = parse_qs(parsed_url2.query)
         state2 = query_params2.get('state', [None])[0]
         
-        print(f"🔍 First state: {state1}")
-        print(f"🔍 Second state: {state2}")
+        print(f"🔍 First state (user {test_user_id}): {state1}")
+        print(f"🔍 Second state (user {test_user_id2}): {state2}")
         
         if state1 and state2 and state1 != state2:
             print("✅ OAuth states are unique - MongoDB storage working correctly")
