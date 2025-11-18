@@ -191,7 +191,21 @@ agent_communication:
     message: "YouTube OAuth integration completed. Backend endpoints implemented with proper token exchange and channel info retrieval. Frontend PopupPermissionDialog updated. Ready for testing. Next: TikTok OAuth, then content posting/scheduling."
   - agent: "testing"
     message: "✅ YouTube OAuth Integration FULLY TESTED AND WORKING: All backend functionality verified through comprehensive testing. OAuth URL generation working perfectly with correct Google OAuth parameters, scopes (youtube.upload + youtube.readonly), and MongoDB state storage. Backend is production-ready. Frontend testing not performed as per instructions. Main agent can proceed with confidence to next tasks (TikTok OAuth, content posting/scheduling)."
+  - task: "WhatsApp Integration"
+    implemented: true
+    working: "NA"  # Needs testing
+    file: "backend/server.py, backend/.env"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented WhatsApp Business API integration using token-based auth. Added direct connect endpoint that uses Meta Business API token. Frontend updated to handle direct connect (no OAuth popup). Backend restarted successfully."
+
   - agent: "main"
     message: "TikTok OAuth integration completed. Backend endpoints implemented using TikTok v2 API with proper authorization flow, token exchange, and user info retrieval. Frontend PopupPermissionDialog updated. Ready for testing. All three platform OAuth integrations (Twitter/X, YouTube, TikTok) are now complete."
   - agent: "testing"
     message: "✅ TikTok OAuth Integration FULLY TESTED AND WORKING: All backend functionality verified through comprehensive testing. OAuth URL generation working perfectly with correct TikTok v2 API parameters (client_key instead of client_id), proper scopes (user.info.basic, video.upload), and MongoDB state storage with CSRF protection. Callback endpoint properly implemented with token exchange and user info retrieval. Backend is production-ready. Frontend testing not performed as per instructions. Main agent can proceed with confidence to content posting/scheduling implementation."
+  - agent: "main"
+    message: "WhatsApp Business API integration added. Uses token-based authentication (not OAuth). Direct connect endpoint implemented using provided access token. Frontend updated to handle direct connect flow. Note: WhatsApp token is temporary and will need periodic refresh through Meta Business Suite. All platform integrations complete (Facebook, Instagram, X, YouTube, TikTok, WhatsApp)."
