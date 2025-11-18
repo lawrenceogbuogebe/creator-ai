@@ -231,23 +231,63 @@ async def generate_captions(request: CaptionGenerateRequest):
         if not post:
             raise HTTPException(status_code=404, detail="Post not found")
         
-        # Generate captions with better context
-        user_context = request.prompt if request.prompt else "Create engaging social media content"
+        # Analyze image if available
+        image_analysis = ""
+        if post.get('media_url') and post.get('media_type') == 'image':
+            try:
+                # Extract base64 from data URL
+                media_url = post['media_url']
+                if 'base64,' in media_url:
+                    # Get content type and base64 data
+                    parts = media_url.split('base64,')
+                    content_type = parts[0].split(':')[1].split(';')[0]  # e.g., 'image/png'
+                    base64_data = parts[1]
+                    
+                    # Create FileContent for vision
+                    file_content = FileContent(
+                        content_type=content_type,
+                        file_content_base64=base64_data
+                    )
+                    
+                    # Analyze image with GPT-4o Vision
+                    vision_chat = LlmChat(
+                        api_key=EMERGENT_LLM_KEY,
+                        session_id=f"vision-{request.post_id}",
+                        system_message="You are an expert at analyzing images for social media. Describe what you see in detail."
+                    ).with_model("openai", "gpt-4o")
+                    
+                    vision_message = UserMessage(
+                        text="Analyze this image in detail. Describe: 1) What's in the image (objects, people, setting), 2) The mood/vibe, 3) Colors and composition, 4) Best content angle (e.g., birthday, business, lifestyle, celebration, product, nature, food, fashion, travel, fitness, etc.). Be specific and detailed.",
+                        file_contents=[file_content]
+                    )
+                    
+                    image_analysis = await vision_chat.send_message(vision_message)
+                    logging.info(f"Image analysis: {image_analysis[:200]}")
+                    
+            except Exception as e:
+                logging.error(f"Image analysis failed: {str(e)}")
+                image_analysis = "Image uploaded - create general engaging captions"
+        
+        # Generate captions with image context
+        user_context = request.prompt if request.prompt else "Create engaging social media content based on the image"
         platforms_text = ', '.join(request.platforms) if request.platforms else 'Instagram, Facebook, X'
         
         caption_prompt = f"""You are a viral social media expert. Generate 5 unique, engaging, human-sounding captions.
 
-USER REQUEST: {user_context}
+IMAGE ANALYSIS: {image_analysis if image_analysis else 'No image provided'}
+USER CONTEXT: {user_context}
 PLATFORMS: {platforms_text}
 TONE: {request.tone}
 
-RULES:
+IMPORTANT RULES:
+✓ Base captions on what you see in the IMAGE
 ✓ Sound completely human and natural (NOT robotic or AI-like)
 ✓ Use 2-3 emojis MAX (only if they fit naturally)
 ✓ Make each caption DIFFERENT in style and approach
 ✓ Be creative, witty, and engaging
 ✓ Include hooks that stop the scroll
 ✓ Match the {request.tone} tone perfectly
+✓ Reference specific elements from the image
 
 Create 5 DISTINCT variations:
 1. Short & punchy (1-2 sentences)
@@ -268,7 +308,7 @@ Return ONLY this JSON format (no markdown, no code blocks):
         chat = LlmChat(
             api_key=EMERGENT_LLM_KEY,
             session_id=f"caption-{request.post_id}",
-            system_message="You are a viral social media expert. Generate authentic, human-sounding captions."
+            system_message="You are a viral social media expert. Generate authentic, human-sounding captions based on image content."
         ).with_model("openai", "gpt-4o")
         
         user_message = UserMessage(text=caption_prompt)
