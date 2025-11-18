@@ -457,29 +457,40 @@ const ComposerImproved = () => {
                     {...getRootProps()}
                     data-testid="media-dropzone"
                     className={`border-2 border-dashed rounded-xl p-12 text-center cursor-pointer transition-colors ${
-                      isDragActive ? 'border-[#6365F1] bg-[#6365F1]/5' : 'border-gray-300 hover:border-[#6365F1]'
+                      isDragActive ? 'border-[#6365F1] bg-[#6365F1]/5' : 
+                      isUploading ? 'border-[#6365F1] bg-[#6365F1]/5 pointer-events-none' :
+                      'border-gray-300 hover:border-[#6365F1]'
                     }`}
                   >
-                    <input {...getInputProps()} />
-                    <Upload className="w-12 h-12 mx-auto mb-4 text-gray-400" />
+                    <input {...getInputProps()} disabled={isUploading} />
+                    {isUploading ? (
+                      <Loader2 className="w-12 h-12 mx-auto mb-4 text-[#6365F1] animate-spin" />
+                    ) : (
+                      <Upload className="w-12 h-12 mx-auto mb-4 text-gray-400" />
+                    )}
                     <p className="text-gray-600 mb-2">
-                      {isDragActive ? 'Drop your file here' : 'Drag & drop your media here'}
+                      {isUploading ? 'Uploading your media...' :
+                       isDragActive ? 'Drop your file here' : 
+                       'Drag & drop your media here'}
                     </p>
-                    <p className="text-sm text-gray-500">or click to browse (Images & Videos)</p>
+                    {!isUploading && (
+                      <p className="text-sm text-gray-500">or click to browse (Images & Videos)</p>
+                    )}
                   </div>
                   
                   {isUploading && (
-                    <div className="mt-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-600">Uploading...</span>
-                        <span className="text-sm font-medium text-[#6365F1]">{uploadProgress}%</span>
+                    <div className="mt-4 bg-white/80 backdrop-blur-sm p-4 rounded-lg border border-[#6365F1]/20">
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-sm font-medium text-gray-700">Uploading...</span>
+                        <span className="text-lg font-bold text-[#6365F1]">{uploadProgress}%</span>
                       </div>
-                      <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+                      <div className="w-full h-3 bg-gray-200 rounded-full overflow-hidden shadow-inner">
                         <div 
-                          className="h-full bg-gradient-to-r from-[#6365F1] to-[#8B5CF6] transition-all duration-300"
+                          className="h-full bg-gradient-to-r from-[#6365F1] via-[#8B5CF6] to-[#6365F1] transition-all duration-300 animate-pulse"
                           style={{ width: `${uploadProgress}%` }}
                         />
                       </div>
+                      <p className="text-xs text-gray-500 mt-2 text-center">Please wait while we upload your media</p>
                     </div>
                   )}
                 </div>
