@@ -224,8 +224,8 @@ def test_backend_health():
         return False
 
 def main():
-    """Run all YouTube OAuth tests"""
-    print("🚀 Starting YouTube OAuth Integration Tests")
+    """Run all TikTok OAuth tests"""
+    print("🚀 Starting TikTok OAuth Integration Tests")
     print(f"🔗 Backend URL: {BACKEND_URL}")
     print(f"🔗 API Base: {API_BASE}")
     print("=" * 60)
@@ -238,7 +238,7 @@ def main():
     
     if results['backend_health']:
         # Test OAuth URL generation
-        results['oauth_url_generation'] = test_youtube_oauth_url()
+        results['oauth_url_generation'] = test_tiktok_oauth_url()
         
         # Test MongoDB state storage
         results['mongodb_state_storage'] = test_mongodb_oauth_state()
@@ -262,10 +262,10 @@ def main():
     print(f"\nOverall: {passed_tests}/{total_tests} tests passed")
     
     if passed_tests == total_tests:
-        print("🎉 All YouTube OAuth tests PASSED!")
+        print("🎉 All TikTok OAuth tests PASSED!")
         return True
     else:
-        print("💥 Some YouTube OAuth tests FAILED!")
+        print("💥 Some TikTok OAuth tests FAILED!")
         return False
 
 if __name__ == "__main__":
