@@ -223,9 +223,134 @@ def test_backend_health():
         print(f"❌ Backend not accessible: {str(e)}")
         return False
 
+def test_whatsapp_webhook_verification_valid():
+    """Test WhatsApp webhook verification with valid token"""
+    print("\n🧪 Testing WhatsApp Webhook Verification (Valid Token)...")
+    
+    url = f"{API_BASE}/social/webhook/whatsapp"
+    params = {
+        "hub.mode": "subscribe",
+        "hub.challenge": "12345",
+        "hub.verify_token": "CREATORZAI_META_2025_SECRET_TOKEN"
+    }
+    
+    try:
+        response = requests.get(url, params=params, timeout=30)
+        print(f"📡 Request: GET {url}")
+        print(f"📊 Status Code: {response.status_code}")
+        print(f"📄 Response: {response.text}")
+        
+        if response.status_code == 200:
+            # Response should be the challenge value as integer
+            try:
+                challenge_response = int(response.text)
+                if challenge_response == 12345:
+                    print("✅ WhatsApp webhook verification PASSED - returned correct challenge")
+                    return True
+                else:
+                    print(f"❌ Expected challenge 12345, got {challenge_response}")
+                    return False
+            except ValueError:
+                print(f"❌ Response should be integer challenge, got: {response.text}")
+                return False
+        else:
+            print(f"❌ Expected status 200, got {response.status_code}")
+            return False
+            
+    except requests.exceptions.RequestException as e:
+        print(f"❌ Request failed: {str(e)}")
+        return False
+    except Exception as e:
+        print(f"❌ Test failed: {str(e)}")
+        return False
+
+def test_whatsapp_webhook_verification_invalid():
+    """Test WhatsApp webhook verification with invalid token"""
+    print("\n🧪 Testing WhatsApp Webhook Verification (Invalid Token)...")
+    
+    url = f"{API_BASE}/social/webhook/whatsapp"
+    params = {
+        "hub.mode": "subscribe",
+        "hub.challenge": "12345",
+        "hub.verify_token": "WRONG_TOKEN"
+    }
+    
+    try:
+        response = requests.get(url, params=params, timeout=30)
+        print(f"📡 Request: GET {url}")
+        print(f"📊 Status Code: {response.status_code}")
+        print(f"📄 Response: {response.text}")
+        
+        if response.status_code == 403:
+            print("✅ WhatsApp webhook verification PASSED - correctly rejected invalid token")
+            return True
+        else:
+            print(f"❌ Expected status 403 for invalid token, got {response.status_code}")
+            return False
+            
+    except requests.exceptions.RequestException as e:
+        print(f"❌ Request failed: {str(e)}")
+        return False
+    except Exception as e:
+        print(f"❌ Test failed: {str(e)}")
+        return False
+
+def test_whatsapp_webhook_event_handling():
+    """Test WhatsApp webhook event handling (POST)"""
+    print("\n🧪 Testing WhatsApp Webhook Event Handling...")
+    
+    url = f"{API_BASE}/social/webhook/whatsapp"
+    
+    # Sample WhatsApp webhook event payload
+    webhook_payload = {
+        "object": "whatsapp_business_account",
+        "entry": [{
+            "changes": [{
+                "value": {
+                    "messages": [{
+                        "from": "1234567890",
+                        "id": "wamid.test123",
+                        "timestamp": "1234567890",
+                        "text": {"body": "Test message"},
+                        "type": "text"
+                    }]
+                }
+            }]
+        }]
+    }
+    
+    try:
+        response = requests.post(url, json=webhook_payload, timeout=30)
+        print(f"📡 Request: POST {url}")
+        print(f"📊 Status Code: {response.status_code}")
+        print(f"📄 Response: {response.text}")
+        
+        if response.status_code == 200:
+            try:
+                response_data = response.json()
+                if response_data.get("status") == "success":
+                    print("✅ WhatsApp webhook event handling PASSED - returned success status")
+                    return True
+                else:
+                    print(f"❌ Expected status 'success', got: {response_data}")
+                    return False
+            except json.JSONDecodeError:
+                print(f"❌ Response is not valid JSON: {response.text}")
+                return False
+        else:
+            print(f"❌ Expected status 200, got {response.status_code}")
+            return False
+            
+    except requests.exceptions.RequestException as e:
+        print(f"❌ Request failed: {str(e)}")
+        return False
+    except Exception as e:
+        print(f"❌ Test failed: {str(e)}")
+        return False
+
 def main():
-    """Run all TikTok OAuth tests"""
-    print("🚀 Starting TikTok OAuth Integration Tests")
+    """Run all backend tests"""
+    print("🚀 Starting Backend Integration Tests")
     print(f"🔗 Backend URL: {BACKEND_URL}")
     print(f"🔗 API Base: {API_BASE}")
     print("=" * 60)
@@ -237,15 +362,21 @@ def main():
     results['backend_health'] = test_backend_health()
     
     if results['backend_health']:
-        # Test OAuth URL generation
-        results['oauth_url_generation'] = test_tiktok_oauth_url()
+        # Test TikTok OAuth
+        results['tiktok_oauth_url_generation'] = test_tiktok_oauth_url()
+        results['tiktok_mongodb_state_storage'] = test_mongodb_oauth_state()
         
-        # Test MongoDB state storage
-        results['mongodb_state_storage'] = test_mongodb_oauth_state()
+        # Test WhatsApp Webhook
+        results['whatsapp_webhook_verification_valid'] = test_whatsapp_webhook_verification_valid()
+        results['whatsapp_webhook_verification_invalid'] = test_whatsapp_webhook_verification_invalid()
+        results['whatsapp_webhook_event_handling'] = test_whatsapp_webhook_event_handling()
     else:
-        print("⚠️ Skipping OAuth tests due to backend connectivity issues")
-        results['oauth_url_generation'] = False
-        results['mongodb_state_storage'] = False
+        print("⚠️ Skipping all tests due to backend connectivity issues")
+        results['tiktok_oauth_url_generation'] = False
+        results['tiktok_mongodb_state_storage'] = False
+        results['whatsapp_webhook_verification_valid'] = False
+        results['whatsapp_webhook_verification_invalid'] = False
+        results['whatsapp_webhook_event_handling'] = False
     
     # Print summary
     print("\n" + "=" * 60)
@@ -262,10 +393,10 @@ def main():
     print(f"\nOverall: {passed_tests}/{total_tests} tests passed")
     
     if passed_tests == total_tests:
-        print("🎉 All TikTok OAuth tests PASSED!")
+        print("🎉 All backend tests PASSED!")
         return True
     else:
-        print("💥 Some TikTok OAuth tests FAILED!")
+        print("💥 Some backend tests FAILED!")
         return False
 
 if __name__ == "__main__":
