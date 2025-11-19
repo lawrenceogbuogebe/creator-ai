@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Sparkles, LayoutDashboard, PenTool, Calendar, BarChart3, Palette, Users, Settings, LogOut } from 'lucide-react';
+import { Sparkles, LayoutDashboard, PenTool, Calendar, BarChart3, Palette, Users, Settings, LogOut, ChevronDown, User } from 'lucide-react';
 import { clearUser, getUser } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -9,6 +9,8 @@ const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const user = getUser();
+  const [showProfileDropdown, setShowProfileDropdown] = useState(false);
+  const dropdownRef = useRef(null);
 
   const navItems = [
     { path: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
@@ -20,9 +22,24 @@ const Navbar = () => {
     { path: '/settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> },
   ];
 
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setShowProfileDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const handleLogout = () => {
     clearUser();
     toast.success('Logged out successfully');
+    navigate('/');
+  };
+
+  const handleLogoClick = () => {
     navigate('/');
   };
 
