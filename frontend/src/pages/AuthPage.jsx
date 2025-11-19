@@ -179,53 +179,43 @@ const AuthPage = () => {
                 key={platform.id}
                 onClick={() => handleSocialLogin(platform.id)}
                 disabled={socialLoading === platform.id}
-                className={`
+                className="
                   relative group overflow-hidden
-                  p-5 rounded-2xl 
-                  bg-gradient-to-br ${platform.bgGradient}
-                  border border-white/20
-                  shadow-xl hover:shadow-2xl
-                  ${platform.hoverScale}
+                  p-4 rounded-xl 
+                  bg-white/40 backdrop-blur-md
+                  border border-white/60
+                  shadow-lg hover:shadow-xl
+                  hover:scale-[1.02]
                   transition-all duration-300 ease-out
                   disabled:opacity-50 disabled:cursor-not-allowed
-                  active:scale-95
-                  backdrop-blur-sm
-                `}
+                  active:scale-[0.98]
+                "
                 style={{
-                  boxShadow: socialLoading === platform.id 
-                    ? '0 0 30px rgba(99, 102, 241, 0.5)' 
-                    : '0 10px 40px rgba(0, 0, 0, 0.15)'
+                  backgroundColor: socialLoading === platform.id 
+                    ? 'rgba(99, 102, 241, 0.1)' 
+                    : platform.lightBg
                 }}
               >
-                {/* Glossy overlay effect */}
-                <div className="absolute inset-0 bg-gradient-to-br from-white/30 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                
-                {/* Animated shine effect */}
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out" />
+                {/* Subtle shine effect on hover */}
+                <div className="absolute inset-0 bg-gradient-to-br from-white/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                 
                 {/* Content */}
-                <div className="relative flex flex-col items-center space-y-3">
+                <div className="relative flex items-center space-x-3">
                   {socialLoading === platform.id ? (
-                    <div className="relative">
-                      <Loader2 className="w-10 h-10 text-white animate-spin" />
-                      <div className="absolute inset-0 blur-xl bg-white/50 animate-pulse" />
-                    </div>
+                    <Loader2 className="w-6 h-6 animate-spin" style={{ color: platform.color }} />
                   ) : (
-                    <div className="relative">
-                      <span className="text-4xl drop-shadow-lg filter brightness-110">
-                        {platform.icon}
-                      </span>
-                      {/* Glow effect */}
-                      <div className="absolute inset-0 blur-lg bg-white/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                    </div>
+                    <img 
+                      src={platform.logo} 
+                      alt={platform.name}
+                      className="w-6 h-6 object-contain"
+                    />
                   )}
-                  <span className="text-sm font-bold text-white text-center drop-shadow-md tracking-wide">
-                    {socialLoading === platform.id ? 'Connecting...' : `Sign in with ${platform.name}`}
+                  <span 
+                    className="text-sm font-semibold text-gray-800 group-hover:text-gray-900 transition-colors"
+                  >
+                    {socialLoading === platform.id ? 'Connecting...' : `Continue with ${platform.name}`}
                   </span>
                 </div>
-                
-                {/* Glass border effect */}
-                <div className="absolute inset-0 rounded-2xl border-2 border-white/10 pointer-events-none" />
               </button>
             ))}
           </div>
