@@ -33,30 +33,34 @@ const AuthPage = () => {
     {
       id: 'tiktok',
       name: 'TikTok',
-      logo: 'https://sf-tb-sg.ibytedtos.com/obj/eden-sg/uhtyvueh7nulogpoguhm/tiktok-icon2.png',
+      icon: '🎵', // Using emoji as fallback, more reliable
       color: '#000000',
-      bgGradient: 'from-black to-gray-800'
+      bgGradient: 'from-[#000000] via-[#00f2ea] to-[#ff0050]',
+      hoverScale: 'hover:scale-110'
     },
     {
       id: 'instagram',
       name: 'Instagram',
-      logo: 'https://upload.wikimedia.org/wikipedia/commons/a/a5/Instagram_icon.png',
+      icon: '📸',
       color: '#E4405F',
-      bgGradient: 'from-purple-600 via-pink-600 to-orange-500'
+      bgGradient: 'from-[#833AB4] via-[#FD1D1D] to-[#FCAF45]',
+      hoverScale: 'hover:scale-110'
     },
     {
       id: 'x',
-      name: 'X (Twitter)',
-      logo: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTE4LjI0NCAyLjI1SDIxLjU1MkwxNC4zMjUgMTAuNTFMMjIuODI3IDIxLjc1SDE2LjE3TDEwLjk1NiAxNC45MzNMNC45OSAyMS43NUgxLjY4TDkuNDEgMTIuOTE1TDEuMjU0IDIuMjVINy45OEwxMi43NTMgOC40ODE1TDE4LjI0NCAyLjI1Wk0xNy4wODMgMTkuNzdIMTkuMDE2TDcuMDg0IDQuMTI2SDUuMDUzTDE3LjA4MyAxOS43N1oiIGZpbGw9ImJsYWNrIi8+Cjwvc3ZnPg==',
+      name: 'X',
+      icon: '𝕏',
       color: '#000000',
-      bgGradient: 'from-black to-gray-900'
+      bgGradient: 'from-[#000000] to-[#14171A]',
+      hoverScale: 'hover:scale-110'
     },
     {
       id: 'facebook',
       name: 'Facebook',
-      logo: 'https://upload.wikimedia.org/wikipedia/commons/5/51/Facebook_f_logo_%282019%29.svg',
+      icon: '👍',
       color: '#1877F2',
-      bgGradient: 'from-blue-600 to-blue-700'
+      bgGradient: 'from-[#1877F2] to-[#0C63D4]',
+      hoverScale: 'hover:scale-110'
     }
   ];
 
