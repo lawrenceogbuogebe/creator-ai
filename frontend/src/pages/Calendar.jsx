@@ -5,14 +5,17 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { getUser } from '@/lib/utils';
 import { postsAPI } from '@/lib/api';
-import { Calendar as CalendarIcon, PenTool } from 'lucide-react';
+import { Calendar as CalendarIcon, PenTool, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { toast } from 'sonner';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, isToday, addMonths, subMonths } from 'date-fns';
 
 const Calendar = () => {
   const navigate = useNavigate();
   const user = getUser();
   const [posts, setPosts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false); // Changed to false for instant calendar display
+  const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState(null);
 
   useEffect(() => {
     if (!user) {
@@ -23,15 +26,54 @@ const Calendar = () => {
   }, [user, navigate]);
 
   const fetchPosts = async () => {
+    setLoading(true);
     try {
       const response = await postsAPI.getCalendarPosts(user.id);
-      setPosts(response.data.posts);
+      setPosts(response.data.posts || []);
     } catch (error) {
-      toast.error('Failed to load calendar');
+      console.error('Failed to load posts:', error);
+      setPosts([]); // Set empty array on error
     } finally {
       setLoading(false);
     }
   };
+
+  // Generate calendar days
+  const monthStart = startOfMonth(currentMonth);
+  const monthEnd = endOfMonth(currentMonth);
+  const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
+  
+  // Get starting day of week (0 = Sunday)
+  const startingDayOfWeek = monthStart.getDay();
+  
+  // Create empty slots for days before month starts
+  const emptyDays = Array(startingDayOfWeek).fill(null);
+
+  // Get posts for a specific date
+  const getPostsForDate = (date) => {
+    return posts.filter(post => {
+      if (!post.scheduled_for) return false;
+      const postDate = new Date(post.scheduled_for);
+      return isSameDay(postDate, date);
+    });
+  };
+
+  // Handle date click
+  const handleDateClick = (date) => {
+    setSelectedDate(date);
+    const postsOnDate = getPostsForDate(date);
+    if (postsOnDate.length > 0) {
+      // Show posts scheduled for this date
+      return;
+    }
+    // Navigate to composer with pre-selected date
+    navigate(`/composer?date=${format(date, 'yyyy-MM-dd')}`);
+  };
+
+  // Navigate months
+  const previousMonth = () => setCurrentMonth(subMonths(currentMonth, 1));
+  const nextMonth = () => setCurrentMonth(addMonths(currentMonth, 1));
+  const goToToday = () => setCurrentMonth(new Date());
 
   if (!user) return null;
 
